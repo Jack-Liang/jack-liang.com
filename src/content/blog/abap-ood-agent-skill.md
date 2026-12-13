@@ -88,5 +88,5 @@ npx skills add Jack-Liang/sap-abap-ood
 
 ## 链接
 
-- 项目地址：**https://github.com/Jack-Liang/sap-abap-ood**（README 有完整安装说明），issue 和 PR 欢迎。
+- 项目地址：**https://github.com/Jack-Liang/sap-abap-ood** （README 有完整安装说明），issue 和 PR 欢迎。
 - 源书：郝冠华《SAP ABAP面向对象程序设计：原则、模式及实践》（机械工业出版社，ISBN 978-7-111-60575-1）。
