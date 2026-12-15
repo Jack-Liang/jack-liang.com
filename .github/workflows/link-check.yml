@@ -14,11 +14,12 @@ jobs:
               uses: lycheeverse/lychee-action@v2
               with:
                   # 知乎/小红书等平台常拦截无头请求产生误报，跳过；429 限流视为可达
+                  # lychee 的 ** 通配符只支持本地路径，远程须从 sitemap 入口抓全站
                   args: >-
                       --no-progress
                       --max-retries 2
                       --timeout 20
                       --accept '200..400,429'
                       --exclude '.*(zhihu\.com|xhslink\.com|xiaohongshu\.com|giscus\.app|buttondown\.com).*'
-                      'https://jack-liang.com/**'
+                      'https://jack-liang.com/sitemap-0.xml'
                   fail: true
