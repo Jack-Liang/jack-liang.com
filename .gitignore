@@ -26,3 +26,6 @@ pnpm-debug.log*
 
 # 竖版分享图只在本地生成，不入库也不参与构建
 og/*-vertical.png
+
+# 博客园发布脚本的本地凭据与发布记录
+.cnblogs_state.json
