@@ -48,6 +48,7 @@ const pageUrl = (n: number) => (n === 1 ? baseUrl : `${baseUrl}${n}/`);
 
 // 经典台球 1~8 号球色，按页码循环；当前页另加主色光环
 const ballColors = ['#e5b620', '#3b7cc4', '#d4584f', '#8b6bb5', '#df8b45', '#3f9d6f', '#8c5347', '#2b3440'];
+const breakBallCount = Math.min(pageCount, ballColors.length);
 ---
 
 <div class="max-w-3xl mx-auto xl:max-w-6xl">
@@ -154,12 +155,36 @@ const ballColors = ['#e5b620', '#3b7cc4', '#d4584f', '#8b6bb5', '#df8b45', '#3f9
                 </span>
             )}
         </div>
-        <!-- 击球跳页：点省略号或下面的按钮，输入球号直达对应页 -->
+        <!-- 击球跳页：开一杆随机落球，或输入球号直达对应页 -->
         <div class="mt-5 flex flex-col items-center gap-2">
-            <button type="button" data-jump-toggle class="jump-toggle" aria-label="输入页码跳转">
-                <span class="jump-toggle-ball" aria-hidden="true"></span>
-                输入球号跳页
-            </button>
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <button type="button" data-break-toggle class="break-toggle">
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="h-3.5 w-3.5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        aria-hidden="true"
+                    >
+                        <line x1="3" y1="21" x2="16" y2="8" stroke-linecap="round"></line>
+                        <circle cx="18.5" cy="5.5" r="2.5" fill="currentColor" stroke="none"></circle>
+                    </svg>
+                    开一杆
+                </button>
+                <button type="button" data-jump-toggle class="jump-toggle" aria-label="输入页码跳转">
+                    <span class="jump-toggle-ball" aria-hidden="true"></span>
+                    输入球号跳页
+                </button>
+            </div>
+            <div data-break-stage class="break-stage hidden" aria-hidden="true">
+                {Array.from({ length: breakBallCount }, (_, i) => (
+                    <span class="billiard-ball break-ball" data-break-ball={i + 1} style={`--ball-color: ${ballColors[i]}`}>
+                        <span>{i + 1}</span>
+                    </span>
+                ))}
+            </div>
             <form data-jump-form class="jump-form hidden" autocomplete="off">
                 <span data-jump-preview class="billiard-ball jump-preview" aria-hidden="true">
                     <span>?</span>
@@ -274,6 +299,77 @@ const ballColors = ['#e5b620', '#3b7cc4', '#d4584f', '#8b6bb5', '#df8b45', '#3f9
     .jump-toggle.hidden {
         display: none;
     }
+    .break-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.3rem 0.85rem;
+        border: 1px solid var(--color-primary);
+        border-radius: 9999px;
+        background: rgba(2, 115, 143, 0.06);
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--color-primary);
+        transition:
+            background 0.2s,
+            color 0.2s,
+            transform 0.2s;
+    }
+    .break-toggle:hover {
+        background: var(--color-primary);
+        color: #ffffff;
+        transform: translateY(-1px);
+    }
+    .break-toggle.hidden {
+        display: none;
+    }
+    :global(.dark) .break-toggle {
+        border-color: var(--color-primary-dark);
+        background: rgba(56, 178, 200, 0.1);
+        color: var(--color-primary-dark);
+    }
+    :global(.dark) .break-toggle:hover {
+        background: var(--color-primary-dark);
+        color: #0f172a;
+    }
+    .break-stage {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+        width: min(22rem, 100%);
+        height: 3.6rem;
+        padding: 0 1rem;
+        border: 3px solid #0d3b2b;
+        border-radius: 9999px;
+        background: radial-gradient(ellipse at 50% 28%, rgba(255, 255, 255, 0.09), transparent 70%), linear-gradient(180deg, #1e6b4f, #14533d);
+        box-shadow:
+            inset 0 2px 12px rgba(0, 0, 0, 0.35),
+            0 4px 14px rgba(15, 23, 42, 0.18);
+        overflow: hidden;
+    }
+    .break-stage.hidden {
+        display: none;
+    }
+    .break-ball {
+        width: 1.75rem;
+        height: 1.75rem;
+        flex: none;
+    }
+    .break-ball::before {
+        inset: 0.32rem;
+    }
+    .break-ball span {
+        font-size: 0.55rem;
+    }
+    .break-ball.is-target {
+        z-index: 2;
+        box-shadow:
+            inset -3px -4px 6px rgba(0, 0, 0, 0.3),
+            inset 2px 2px 4px rgba(255, 255, 255, 0.3),
+            0 0 0 3px var(--color-primary),
+            0 0 14px rgba(255, 255, 255, 0.45);
+    }
     :global(.dark) .jump-toggle {
         border-color: #334155;
         color: #94a3b8;
@@ -381,6 +477,12 @@ const ballColors = ['#e5b620', '#3b7cc4', '#d4584f', '#8b6bb5', '#df8b45', '#3f9
         font-size: 0.75rem;
         color: #e11d48;
     }
+    .jump-hint.is-info {
+        color: var(--color-primary);
+    }
+    :global(.dark) .jump-hint.is-info {
+        color: var(--color-primary-dark);
+    }
     @keyframes ball-shoot {
         0% {
             transform: translateX(0) scale(1);
@@ -423,6 +525,8 @@ const ballColors = ['#e5b620', '#3b7cc4', '#d4584f', '#8b6bb5', '#df8b45', '#3f9
     type JumpContext = {
         nav: HTMLElement;
         toggle: HTMLButtonElement | null;
+        breakToggle: HTMLButtonElement | null;
+        stage: HTMLElement | null;
         form: HTMLFormElement | null;
         input: HTMLInputElement | null;
         preview: HTMLElement | null;
@@ -431,6 +535,7 @@ const ballColors = ['#e5b620', '#3b7cc4', '#d4584f', '#8b6bb5', '#df8b45', '#3f9
         baseUrl: string;
         currentPage: number;
         colors: string[];
+        breaking: boolean;
     };
 
     let shootTimer: number | undefined;
@@ -441,6 +546,8 @@ const ballColors = ['#e5b620', '#3b7cc4', '#d4584f', '#8b6bb5', '#df8b45', '#3f9
         return {
             nav,
             toggle: nav.querySelector<HTMLButtonElement>('.jump-toggle'),
+            breakToggle: nav.querySelector<HTMLButtonElement>('[data-break-toggle]'),
+            stage: nav.querySelector<HTMLElement>('[data-break-stage]'),
             form: nav.querySelector<HTMLFormElement>('[data-jump-form]'),
             input: nav.querySelector<HTMLInputElement>('[data-jump-input]'),
             preview: nav.querySelector<HTMLElement>('[data-jump-preview]'),
@@ -448,14 +555,16 @@ const ballColors = ['#e5b620', '#3b7cc4', '#d4584f', '#8b6bb5', '#df8b45', '#3f9
             pageCount: Number(nav.dataset.pageCount),
             baseUrl: nav.dataset.baseUrl || '/blog/',
             currentPage: Number(nav.dataset.currentPage),
-            colors: JSON.parse(nav.dataset.ballColors || '[]') as string[]
+            colors: JSON.parse(nav.dataset.ballColors || '[]') as string[],
+            breaking: nav.dataset.breaking === '1'
         };
     }
 
-    function setHint(ctx: JumpContext, text: string) {
+    function setHint(ctx: JumpContext, text: string, info = false) {
         if (!ctx.hint) return;
         ctx.hint.textContent = text;
         ctx.hint.hidden = !text;
+        ctx.hint.classList.toggle('is-info', info);
     }
 
     function updatePreview(ctx: JumpContext, page: number | null) {
@@ -508,8 +617,71 @@ const ballColors = ['#e5b620', '#3b7cc4', '#d4584f', '#8b6bb5', '#df8b45', '#3f9
         shootTimer = window.setTimeout(() => navigate(url), 360);
     }
 
+    function startBreak(ctx: JumpContext) {
+        if (ctx.breaking) return;
+        const allBalls = [...ctx.nav.querySelectorAll<HTMLElement>('[data-break-ball]')];
+        if (allBalls.length === 0) return;
+        closeJump(ctx);
+        ctx.breaking = true;
+        ctx.nav.dataset.breaking = '1';
+        ctx.breakToggle?.classList.add('hidden');
+        ctx.toggle?.classList.add('hidden');
+        ctx.stage?.classList.remove('hidden');
+
+        // 尽量不停在当前页，确保每次开球都有新去处
+        const candidates = allBalls.filter((b) => Number(b.dataset.breakBall) !== ctx.currentPage);
+        const pool = candidates.length > 0 ? candidates : allBalls;
+        const targetBall = pool[Math.floor(Math.random() * pool.length)];
+        const targetIndex = allBalls.indexOf(targetBall);
+        const target = Number(targetBall.dataset.breakBall);
+        const url = target === 1 ? ctx.baseUrl : `${ctx.baseUrl}${target}/`;
+
+        const finish = () => {
+            targetBall.classList.add('is-target');
+            setHint(ctx, `开球落点：第 ${target} 页，正在过去…`, true);
+            window.setTimeout(() => navigate(url), 500);
+        };
+
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            window.setTimeout(finish, 80);
+            return;
+        }
+
+        // 目标球滚到球台中央停住，其余球向四周散开落袋
+        const finalShift = Math.round(((allBalls.length - 1) / 2 - targetIndex) * 37);
+        allBalls.forEach((ball, i) => {
+            const isTarget = i === targetIndex;
+            const dx = (Math.random() - 0.5) * 220;
+            const dy = (Math.random() - 0.5) * 26;
+            const rot = Math.round((Math.random() - 0.5) * 540);
+            const anim = ball.animate(
+                [
+                    { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+                    { transform: `translate(${dx * 0.7}px, ${dy}px) rotate(${rot}deg)`, opacity: 1, offset: 0.5 },
+                    isTarget
+                        ? { transform: `translate(${finalShift}px, 0) rotate(${rot * 0.35}deg)`, opacity: 1 }
+                        : { transform: `translate(${dx * 1.5}px, ${dy * 1.6}px) rotate(${rot}deg)`, opacity: 0 }
+                ],
+                {
+                    duration: 850 + Math.random() * 180,
+                    easing: 'cubic-bezier(0.22, 0.68, 0.35, 1)',
+                    fill: 'forwards'
+                }
+            );
+            if (isTarget) {
+                anim.finished.then(finish, () => {});
+            }
+        });
+    }
+
     document.addEventListener('click', (e) => {
         const target = e.target as HTMLElement;
+        const breaker = target.closest<HTMLElement>('[data-break-toggle]');
+        if (breaker) {
+            const ctx = getJumpContext(breaker);
+            if (ctx) startBreak(ctx);
+            return;
+        }
         const opener = target.closest<HTMLElement>('[data-jump-toggle]');
         if (opener) {
             const ctx = getJumpContext(opener);

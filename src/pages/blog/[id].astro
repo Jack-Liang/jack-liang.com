@@ -15,19 +15,36 @@ export async function getStaticPaths() {
     const published = allPosts.filter(({ data }) => !data.draft);
     return allPosts.map((post) => {
         const index = published.indexOf(post);
+        const ownTags = new Set(post.data.tags ?? []);
+        // 按共同标签数排序，同分按发布时间倒序；不足 3 篇时由最近文章补齐
+        const relatedPosts = published
+            .filter((candidate) => candidate.id !== post.id)
+            .map((candidate) => ({
+                candidate,
+                score: (candidate.data.tags ?? []).filter((tag) => ownTags.has(tag)).length
+            }))
+            .sort((a, b) => b.score - a.score || b.candidate.data.publishDate.getTime() - a.candidate.data.publishDate.getTime())
+            .slice(0, 3)
+            .map(({ candidate }) => candidate);
         return {
             params: { id: post.id },
             props: {
                 post,
                 prevPost: index !== -1 && index + 1 < published.length ? published[index + 1] : null,
-                nextPost: index > 0 ? published[index - 1] : null
+                nextPost: index > 0 ? published[index - 1] : null,
+                relatedPosts
             }
         };
     });
 }
 
 const { href } = Astro.url;
-const { post, prevPost, nextPost } = Astro.props as { post: CollectionEntry<'blog'>; prevPost: CollectionEntry<'blog'>; nextPost: CollectionEntry<'blog'> };
+const { post, prevPost, nextPost, relatedPosts } = Astro.props as {
+    post: CollectionEntry<'blog'>;
+    prevPost: CollectionEntry<'blog'>;
+    nextPost: CollectionEntry<'blog'>;
+    relatedPosts: CollectionEntry<'blog'>[];
+};
 const { title, publishDate, updatedDate, featureImage, excerpt, isFeatured, tags, seo } = post.data;
 const { Content, headings } = await render(post);
 
@@ -146,6 +163,34 @@ const jsonLd = {
                 </figure>
             )}
             <div class="relative max-w-3xl mx-auto">
+                {tocItems.length >= 3 && (
+                    <details
+                        id="mobile-toc"
+                        class="xl:hidden mb-8 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800/60"
+                    >
+                        <summary class="flex cursor-pointer list-none items-center justify-between text-sm font-medium text-slate-700 dark:text-slate-200">
+                            <span>目录</span>
+                            <span class="text-xs text-slate-400 dark:text-slate-500">展开查看 {tocItems.length} 个小节 ▾</span>
+                        </summary>
+                        <ul class="mt-3 space-y-1.5 border-l border-slate-200 dark:border-slate-700">
+                            {tocItems.map((h) => (
+                                <li>
+                                    <a
+                                        href={`#${h.slug}`}
+                                        data-toc-link
+                                        class:list={[
+                                            '-ml-px block border-l-2 border-transparent py-0.5 text-[13px] leading-snug text-slate-500 transition-colors hover:text-primary dark:text-slate-400 dark:hover:text-primary-dark toc-link',
+                                            h.depth === 3 && 'pl-6',
+                                            h.depth === 2 && 'pl-3 font-medium text-slate-600 dark:text-slate-300'
+                                        ]}
+                                    >
+                                        {h.text}
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    </details>
+                )}
                 <div class="prose prose-slate sm:prose-lg max-w-none">
                     <Content components={{ Notation }} />
                 </div>
@@ -175,6 +220,26 @@ const jsonLd = {
                 )}
             </div>
         </article>
+        {relatedPosts.length > 0 && (
+            <section class="max-w-3xl mx-auto mb-12 sm:mb-16">
+                <h2 class="section-underline mb-6 text-sm tracking-wider text-slate-900 uppercase">相关文章</h2>
+                <div class="grid gap-3 sm:grid-cols-3">
+                    {relatedPosts.map((item) => (
+                        <a
+                            href={`/blog/${item.id}/`}
+                            class="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 transition-shadow hover:shadow-md dark:border-slate-700 dark:bg-slate-800/60"
+                        >
+                            <p class="line-clamp-3 text-sm font-medium leading-snug text-slate-900 transition-colors group-hover:text-primary dark:text-slate-100 dark:group-hover:text-primary-dark">
+                                {item.data.title}
+                            </p>
+                            <p class="mt-3 text-xs text-slate-400 dark:text-slate-500">
+                                <FormattedDate date={item.data.publishDate} />
+                            </p>
+                        </a>
+                    ))}
+                </div>
+            </section>
+        )}
         {(prevPost || nextPost) && (
             <div class="max-w-3xl mx-auto mb-12 sm:mb-16">
                 <h2 class="section-underline mb-8 text-sm tracking-wider text-slate-900 uppercase sm:mb-12">继续阅读</h2>
@@ -253,6 +318,13 @@ const jsonLd = {
         .code-dot--green {
             background: #27c93f;
         }
+        .code-lang {
+            margin-left: 0.45rem;
+            font-size: 0.7rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            letter-spacing: 0.04em;
+            color: rgba(225, 228, 232, 0.55);
+        }
         .prose pre.astro-code code {
             counter-reset: code-line;
         }
@@ -265,6 +337,47 @@ const jsonLd = {
             text-align: right;
             color: rgba(225, 228, 232, 0.32);
             user-select: none;
+        }
+        /* 自动换行：行号悬挂缩进，续行与代码正文对齐 */
+        .prose pre.astro-code.code-wrap {
+            overflow-x: visible;
+        }
+        .prose pre.astro-code.code-wrap code {
+            white-space: normal;
+        }
+        .prose pre.astro-code.code-wrap .line {
+            display: block;
+            padding-left: 3.5ch;
+            text-indent: -3.5ch;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+        .code-wrap-btn {
+            position: absolute;
+            top: 0.65rem;
+            right: 4.6rem;
+            padding: 0.15rem 0.55rem;
+            font-size: 0.72rem;
+            line-height: 1.4;
+            border-radius: 0.45rem;
+            color: #d8dee9;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            opacity: 0.55;
+            transition:
+                opacity 0.2s,
+                background 0.2s;
+            cursor: pointer;
+        }
+        .prose pre:hover .code-wrap-btn,
+        .code-wrap-btn[aria-pressed='true'] {
+            opacity: 1;
+        }
+        .code-wrap-btn[aria-pressed='true'] {
+            background: rgba(2, 115, 143, 0.5);
+        }
+        .code-copy-btn:hover {
+            background: rgba(255, 255, 255, 0.18);
         }
 
         /* 代码块复制按钮：注入到每个 pre 内 */
@@ -314,9 +427,6 @@ const jsonLd = {
         }
         .code-expand-btn:hover {
             background: rgba(80, 88, 100, 0.95);
-        }
-        .code-copy-btn:hover {
-            background: rgba(255, 255, 255, 0.18);
         }
     </style>
     <script>
@@ -388,17 +498,31 @@ const jsonLd = {
             });
         }
 
-        // 窗口红绿灯：仅装饰，不参与文本复制
+        // 窗口红绿灯 + 语言标签 + 自动换行按钮（均不参与文本复制）
         function bindCodeWindowBars() {
             document.querySelectorAll<HTMLElement>('.prose pre.astro-code').forEach((pre) => {
                 if (pre.dataset.windowBar) return;
                 pre.dataset.windowBar = '1';
+                const lang = (pre.dataset.language || pre.querySelector('code')?.getAttribute('data-language') || '').trim();
                 const bar = document.createElement('span');
                 bar.className = 'code-window-bar';
-                bar.setAttribute('aria-hidden', 'true');
                 bar.innerHTML =
-                    '<span class="code-dot code-dot--red"></span><span class="code-dot code-dot--yellow"></span><span class="code-dot code-dot--green"></span>';
+                    '<span aria-hidden="true" class="inline-flex items-center gap-[0.45rem]"><span class="code-dot code-dot--red"></span><span class="code-dot code-dot--yellow"></span><span class="code-dot code-dot--green"></span></span>' +
+                    (lang ? `<span class="code-lang">${lang.replace(/[<>&"]/g, '')}</span>` : '');
                 pre.prepend(bar);
+
+                const wrapBtn = document.createElement('button');
+                wrapBtn.type = 'button';
+                wrapBtn.className = 'code-wrap-btn';
+                wrapBtn.textContent = '换行';
+                wrapBtn.setAttribute('aria-pressed', 'false');
+                wrapBtn.title = '切换自动换行';
+                wrapBtn.addEventListener('click', () => {
+                    const wrapped = pre.classList.toggle('code-wrap');
+                    wrapBtn.setAttribute('aria-pressed', String(wrapped));
+                    wrapBtn.textContent = wrapped ? '不换行' : '换行';
+                });
+                pre.appendChild(wrapBtn);
             });
         }
 
@@ -424,18 +548,26 @@ const jsonLd = {
             });
         }
 
-        refreshToc();
-        bindCopyButtons();
-        bindCodeWindowBars();
-        bindCodeCollapse();
-        updateProgressBar();
-        document.addEventListener('astro:page-load', () => {
+        function bindMobileToc() {
+            const details = document.getElementById('mobile-toc') as HTMLDetailsElement | null;
+            if (!details || details.dataset.bound) return;
+            details.dataset.bound = '1';
+            details.addEventListener('click', (e) => {
+                if ((e.target as HTMLElement).closest('a[data-toc-link]')) details.open = false;
+            });
+        }
+
+        function initArticle() {
             refreshToc();
+            bindMobileToc();
             bindCopyButtons();
             bindCodeWindowBars();
             bindCodeCollapse();
             updateProgressBar();
-        });
+        }
+
+        initArticle();
+        document.addEventListener('astro:page-load', initArticle);
     </script>
     <script>
         // 浏览量：每次进入文章页上报一次，POST 返回去重后的最新计数

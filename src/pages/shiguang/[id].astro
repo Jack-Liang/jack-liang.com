@@ -180,7 +180,11 @@ const exifLine = exif ? [exif.model, exif.focalLength, exif.fNumber, exif.exposu
             img.dataset.cardDone = '1';
 
             const src = img.getAttribute('src') ?? '';
-            if (isCfImageUrl(src)) img.src = buildCfImageUrl(src, 1920);
+            if (isCfImageUrl(src)) {
+                img.srcset = [640, 960, 1280, 1920].map((w) => `${buildCfImageUrl(src, w)} ${w}w`).join(', ');
+                img.sizes = '(min-width: 1024px) 896px, calc(100vw - 32px)';
+                img.src = buildCfImageUrl(src, 1920);
+            }
             img.loading = 'lazy';
             img.decoding = 'async';
             // 构建期量好的宽高先写上占位；没量到的等加载完补写，供下次浏览用

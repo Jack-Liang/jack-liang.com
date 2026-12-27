@@ -4,6 +4,7 @@ import BackToTop from '../components/BackToTop.astro';
 import BaseHead, { type Props as HeadProps } from '../components/BaseHead.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
+import ShortcutHelp from '../components/ShortcutHelp.astro';
 import siteConfig from '../data/site-config';
 
 export type Props = HeadProps;
@@ -38,6 +39,8 @@ const { ...head } = Astro.props;
                 }
 
                 let searchCloseTimer = 0;
+                let searchReturnFocus = null;
+                let shortcutReturnFocus = null;
 
                 function resetSearchState() {
                     const searchModal = document.getElementById('search-modal');
@@ -62,6 +65,51 @@ const { ...head } = Astro.props;
                     }
                 }
 
+                function closeShortcuts() {
+                    const backdrop = document.getElementById('shortcut-backdrop');
+                    if (!backdrop || backdrop.classList.contains('hidden')) return;
+                    backdrop.classList.add('hidden');
+                    backdrop.setAttribute('aria-hidden', 'true');
+                    if (shortcutReturnFocus && document.contains(shortcutReturnFocus)) shortcutReturnFocus.focus();
+                    shortcutReturnFocus = null;
+                }
+
+                function openShortcuts() {
+                    const backdrop = document.getElementById('shortcut-backdrop');
+                    if (!backdrop || !backdrop.classList.contains('hidden')) return;
+                    closeSearch();
+                    shortcutReturnFocus = document.activeElement;
+                    backdrop.classList.remove('hidden');
+                    backdrop.setAttribute('aria-hidden', 'false');
+                    document.getElementById('shortcut-close')?.focus();
+                }
+
+                function trapFocus(e, container) {
+                    if (e.key !== 'Tab') return;
+                    const focusables = Array.prototype.filter.call(
+                        container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+                        (el) => el.offsetParent !== null
+                    );
+                    if (focusables.length === 0) return;
+                    const first = focusables[0];
+                    const last = focusables[focusables.length - 1];
+                    if (e.shiftKey && document.activeElement === first) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && document.activeElement === last) {
+                        e.preventDefault();
+                        first.focus();
+                    } else if (!container.contains(document.activeElement)) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                }
+
+                function isTyping(target) {
+                    if (!target) return false;
+                    return !!(target.closest && target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]'));
+                }
+
                 function closeSearch() {
                     const searchModal = document.getElementById('search-modal');
                     if (!searchModal || searchModal.classList.contains('hidden')) return;
@@ -71,6 +119,8 @@ const { ...head } = Astro.props;
                     searchModal.setAttribute('aria-hidden', 'true');
                     document.getElementById('search-toggle')?.classList.remove('is-active');
                     document.getElementById('search-toggle')?.setAttribute('aria-expanded', 'false');
+                    if (searchReturnFocus && document.contains(searchReturnFocus)) searchReturnFocus.focus();
+                    searchReturnFocus = null;
                     searchCloseTimer = window.setTimeout(resetSearchState, 180);
                 }
 
@@ -79,6 +129,8 @@ const { ...head } = Astro.props;
                     const searchInput = document.getElementById('search-input');
                     const searchToggle = document.getElementById('search-toggle');
                     if (!searchModal || !searchModal.classList.contains('hidden')) return;
+                    closeShortcuts();
+                    searchReturnFocus = document.activeElement;
                     window.clearTimeout(searchCloseTimer);
                     searchModal.classList.remove('hidden', 'is-closing');
                     searchModal.classList.add('is-open');
@@ -207,17 +259,61 @@ const { ...head } = Astro.props;
                         closeSearch();
                         return;
                     }
+
+                    if (target.id === 'shortcut-backdrop' || (target.closest && target.closest('#shortcut-close'))) {
+                        closeShortcuts();
+                        return;
+                    }
                 });
 
                 document.addEventListener('keydown', (e) => {
                     const searchModal = document.getElementById('search-modal');
-                    if (e.key === 'Escape' && searchModal && !searchModal.classList.contains('hidden')) {
-                        closeSearch();
+                    const shortcutBackdrop = document.getElementById('shortcut-backdrop');
+                    const searchOpen = searchModal && !searchModal.classList.contains('hidden');
+                    const shortcutOpen = shortcutBackdrop && !shortcutBackdrop.classList.contains('hidden');
+                    const typing = isTyping(e.target);
+
+                    if (e.key === 'Escape') {
+                        if (shortcutOpen) {
+                            closeShortcuts();
+                            return;
+                        }
+                        if (searchOpen) {
+                            closeSearch();
+                            return;
+                        }
                     }
                     // ⌘K / Ctrl+K 全局唤起搜索
                     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
                         e.preventDefault();
                         openSearch();
+                        return;
+                    }
+                    // ? 打开 / 关闭快捷键面板
+                    if (e.key === '?' || (e.code === 'Slash' && e.shiftKey)) {
+                        if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+                        e.preventDefault();
+                        if (shortcutOpen) closeShortcuts();
+                        else openShortcuts();
+                        return;
+                    }
+                    if (searchOpen || shortcutOpen || typing || e.metaKey || e.ctrlKey || e.altKey) {
+                        if (searchOpen) trapFocus(e, searchModal);
+                        else if (shortcutOpen) trapFocus(e, shortcutBackdrop);
+                        return;
+                    }
+                    // 单键快捷操作：仅在对应控件可见时生效
+                    const shortcutMap = {
+                        t: '#theme-toggle',
+                        r: '#random-post-btn',
+                        b: '[data-break-toggle]',
+                        j: '[data-jump-toggle]'
+                    };
+                    const selector = shortcutMap[e.key.toLowerCase()];
+                    const btn = selector ? document.querySelector(selector) : null;
+                    if (btn && btn.offsetParent !== null) {
+                        e.preventDefault();
+                        btn.click();
                     }
                 });
 
@@ -227,6 +323,7 @@ const { ...head } = Astro.props;
                     applyTheme(savedTheme ? savedTheme === 'dark' : darkQuery.matches);
                     window.clearTimeout(searchCloseTimer);
                     resetSearchState();
+                    closeShortcuts();
                 });
             })();
         </script>
@@ -242,6 +339,7 @@ const { ...head } = Astro.props;
                 <Footer />
             </slot>
             <BackToTop />
+            <ShortcutHelp />
             {siteConfig.analytics?.cloudflareWebAnalyticsToken && (
                 <script
                     is:inline

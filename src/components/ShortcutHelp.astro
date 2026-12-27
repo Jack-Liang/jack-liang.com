@@ -1,0 +1,110 @@
+---
+const groups = [
+    {
+        title: '全局',
+        items: [
+            { keys: ['⌘K', 'Ctrl+K'], label: '搜索全站' },
+            { keys: ['T'], label: '切换明暗主题' },
+            { keys: ['?'], label: '打开 / 关闭快捷键' },
+            { keys: ['Esc'], label: '关闭弹层' }
+        ]
+    },
+    {
+        title: '列表与阅读',
+        items: [
+            { keys: ['R'], label: '随机读一篇' },
+            { keys: ['B'], label: '台球开一杆' },
+            { keys: ['J'], label: '输入球号跳页' },
+            { keys: ['←', '→'], label: '拾光照片翻页' }
+        ]
+    }
+];
+---
+
+<div id="shortcut-backdrop" class="shortcut-backdrop hidden" aria-hidden="true">
+    <div id="shortcut-modal" role="dialog" aria-modal="true" aria-labelledby="shortcut-title" class="shortcut-modal">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-700">
+            <h2 id="shortcut-title" class="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                快捷键
+            </h2>
+            <button
+                id="shortcut-close"
+                type="button"
+                aria-label="关闭快捷键面板"
+                class="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+            >
+                ×
+            </button>
+        </div>
+        <div class="mt-4 space-y-5">
+            {groups.map((group) => (
+                <div>
+                    <p class="mb-2 text-[11px] font-semibold tracking-wider uppercase text-slate-400 dark:text-slate-500">{group.title}</p>
+                    <ul class="space-y-2">
+                        {group.items.map((item) => (
+                            <li class="flex items-center justify-between gap-4 text-sm text-slate-600 dark:text-slate-300">
+                                <span>{item.label}</span>
+                                <span class="flex shrink-0 items-center gap-1">
+                                    {item.keys.map((key) => (
+                                        <kbd class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-500 dark:border-slate-600 dark:bg-slate-700/60 dark:text-slate-300">
+                                            {key}
+                                        </kbd>
+                                    ))}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ))}
+        </div>
+        <p class="mt-5 border-t border-slate-100 pt-3 text-xs text-slate-400 dark:border-slate-700 dark:text-slate-500">
+            输入框内不触发；列表页快捷键仅在对应按钮存在时生效
+        </p>
+    </div>
+</div>
+
+<style>
+    .shortcut-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background: rgba(15, 23, 42, 0.42);
+        backdrop-filter: blur(4px);
+    }
+    .shortcut-backdrop.hidden {
+        display: none;
+    }
+    .shortcut-modal {
+        width: min(24rem, 100%);
+        padding: 1.25rem 1.4rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 1rem;
+        background: #ffffff;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+        animation: shortcut-in 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+    }
+    :global(.dark) .shortcut-modal {
+        border-color: #334155;
+        background: #1e293b;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    @keyframes shortcut-in {
+        from {
+            opacity: 0;
+            transform: translateY(8px) scale(0.97);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .shortcut-modal {
+            animation: none;
+        }
+    }
+</style>

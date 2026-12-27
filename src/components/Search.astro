@@ -25,10 +25,20 @@ import Icon from './Icon.astro';
         <p class="py-8 text-center text-sm text-slate-400">输入关键词开始搜索</p>
     </div>
     <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-400 dark:border-slate-700/60">
-        <span>全站文章全文检索</span>
-        <span class="flex items-center gap-1.5">
-            <kbd class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] dark:border-slate-600 dark:bg-slate-700/60">ESC</kbd>
-            关闭
+        <span>全站全文检索</span>
+        <span class="flex items-center gap-3">
+            <span class="hidden items-center gap-1 sm:flex">
+                <kbd class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] dark:border-slate-600 dark:bg-slate-700/60">↑↓</kbd>
+                选择
+            </span>
+            <span class="hidden items-center gap-1 sm:flex">
+                <kbd class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] dark:border-slate-600 dark:bg-slate-700/60">↵</kbd>
+                打开
+            </span>
+            <span class="flex items-center gap-1.5">
+                <kbd class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] dark:border-slate-600 dark:bg-slate-700/60">ESC</kbd>
+                关闭
+            </span>
         </span>
     </div>
 </div>
@@ -75,12 +85,49 @@ import Icon from './Icon.astro';
     (function () {
         var pagefind = null;
         var searchInput, resultsContainer;
+        var activeIndex = -1;
 
         function initSearch() {
             searchInput = document.getElementById('search-input');
             resultsContainer = document.getElementById('search-results');
 
             if (!searchInput || !resultsContainer) return;
+
+            function resetActive() {
+                activeIndex = -1;
+            }
+
+            function getResults() {
+                return resultsContainer ? Array.prototype.slice.call(resultsContainer.querySelectorAll('[data-search-result]')) : [];
+            }
+
+            function setActive(index) {
+                var items = getResults();
+                if (items.length === 0) {
+                    activeIndex = -1;
+                    return;
+                }
+                activeIndex = (index + items.length) % items.length;
+                items.forEach(function (item, i) {
+                    item.classList.toggle('is-active', i === activeIndex);
+                });
+                items[activeIndex].scrollIntoView({ block: 'nearest' });
+            }
+
+            function resultType(url) {
+                if (url.indexOf('/blog/tag/') === 0) return '标签';
+                if (url.indexOf('/blog/') === 0) return '文章';
+                if (url.indexOf('/notes') === 0) return '随想';
+                if (url.indexOf('/shiguang/') === 0) return '拾光';
+                if (url.indexOf('/works') === 0) return '作品';
+                return '页面';
+            }
+
+            function escapeHtml(text) {
+                return String(text).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
 
             async function loadPagefind() {
                 if (!pagefind) {
@@ -97,6 +144,7 @@ import Icon from './Icon.astro';
             }
 
             function renderEmpty() {
+                resetActive();
                 if (!resultsContainer) return;
                 var template = document.getElementById('search-empty-template');
                 resultsContainer.innerHTML = '';
@@ -105,11 +153,13 @@ import Icon from './Icon.astro';
             }
 
             function renderLoading() {
+                resetActive();
                 if (!resultsContainer) return;
                 resultsContainer.innerHTML = '<div class="text-center text-slate-400 py-8"><span class="text-2xl animate-pulse">搜索中...</span></div>';
             }
 
             function renderNoResults() {
+                resetActive();
                 if (!resultsContainer) return;
                 resultsContainer.innerHTML =
                     '<div class="text-center text-slate-400 py-8"><span class="text-4xl">🤔</span><p class="mt-2 text-sm">没有找到相关结果</p></div>';
@@ -148,17 +198,21 @@ import Icon from './Icon.astro';
                 }
 
                 if (!resultsContainer) return;
+                resetActive();
                 resultsContainer.innerHTML = data
                     .map(function (d) {
                         var excerpt = d.excerpt
                             ? d.excerpt.replace(/<mark/g, '<mark class="bg-[#02738f]/20 text-[#02738f] dark:bg-[#38b2c8]/20 dark:text-[#38b2c8]"')
                             : '';
+                        var title = d.meta && d.meta.title ? d.meta.title : '';
                         return (
-                            '<a href="' +
-                            d.url +
-                            '" class="block p-4 mb-2 bg-slate-50 dark:bg-slate-700/50 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors duration-200 group"><h3 class="font-semibold text-slate-700 dark:text-slate-200 group-hover:text-[#02738f] dark:group-hover:text-[#38b2c8] transition-colors duration-200">' +
-                            (d.meta && d.meta.title ? d.meta.title : '') +
-                            '</h3><p class="text-sm text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">' +
+                            '<a data-search-result href="' +
+                            escapeHtml(d.url) +
+                            '" class="search-result block p-4 mb-2 bg-slate-50 dark:bg-slate-700/50 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors duration-200 group"><div class="flex items-center gap-2"><span class="search-result-type">' +
+                            resultType(d.url) +
+                            '</span><h3 class="font-semibold text-slate-700 dark:text-slate-200 group-hover:text-[#02738f] dark:group-hover:text-[#38b2c8] transition-colors duration-200 truncate">' +
+                            escapeHtml(title) +
+                            '</h3></div><p class="text-sm text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">' +
                             excerpt +
                             '</p></a>'
                         );
@@ -172,6 +226,18 @@ import Icon from './Icon.astro';
                 debounceTimer = setTimeout(function () {
                     handleSearch(e.target.value);
                 }, 200);
+            });
+
+            searchInput.addEventListener('keydown', function (e) {
+                var items = getResults();
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    if (items.length === 0) return;
+                    e.preventDefault();
+                    setActive(activeIndex + (e.key === 'ArrowDown' ? 1 : -1));
+                } else if (e.key === 'Enter' && activeIndex >= 0 && items[activeIndex]) {
+                    e.preventDefault();
+                    window.location.assign(items[activeIndex].getAttribute('href'));
+                }
             });
 
             resultsContainer.addEventListener('click', function (e) {
@@ -196,6 +262,28 @@ import Icon from './Icon.astro';
     }
     .is-searching :global(.search-box-icon) {
         animation: search-scan 0.85s ease-in-out infinite;
+    }
+    :global(.search-result-type) {
+        flex: none;
+        padding: 0.1rem 0.45rem;
+        border-radius: 9999px;
+        font-size: 0.65rem;
+        font-weight: 600;
+        line-height: 1.5;
+        color: #02738f;
+        background: rgba(2, 115, 143, 0.1);
+    }
+    :global(.dark) :global(.search-result-type) {
+        color: #38b2c8;
+        background: rgba(56, 178, 200, 0.14);
+    }
+    #search-results :global(.search-result.is-active) {
+        background-color: #e6f4f7;
+        box-shadow: inset 3px 0 0 #02738f;
+    }
+    :global(.dark) #search-results :global(.search-result.is-active) {
+        background-color: rgba(56, 178, 200, 0.16);
+        box-shadow: inset 3px 0 0 #38b2c8;
     }
     @keyframes search-scan {
         0%,
