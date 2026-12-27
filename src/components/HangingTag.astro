@@ -1,0 +1,314 @@
+---
+type Props = { class?: string };
+
+const { class: className } = Astro.props;
+---
+
+<div class:list={['hanging-tag pointer-events-none absolute right-1 top-0 z-20 sm:right-10', className]}>
+    <!-- 点击热区固定不动，动效只作用在内部视觉元素上，鼠标不会追着吊牌跑 -->
+    <a
+        href="/works"
+        aria-label="查看个人作品"
+        class="tag-hit pointer-events-auto mx-auto block w-24 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary sm:w-36"
+    >
+        <span class="tag-anchor relative block">
+            <!-- 钉子固定在墙上，不参与摆动，也不会随悬停位移 -->
+            <span
+                class="tag-nail absolute top-[3px] left-1/2 z-30 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-slate-400 shadow-[0_1px_2px_rgba(15,23,42,0.28)] dark:bg-slate-500 sm:top-[5px] sm:h-2 sm:w-2"
+                aria-hidden="true"
+            ></span>
+            <!-- 圣诞季在钉子旁点缀冬青，与钉子一样固定不动 -->
+            <span class="tag-holly" aria-hidden="true">
+                <span class="tag-holly-leaf tag-holly-leaf-left"></span>
+                <span class="tag-holly-leaf tag-holly-leaf-right"></span>
+                <span class="tag-holly-berry"></span>
+            </span>
+            <span class="tag-pendulum block">
+                <!-- 绳子延伸到孔洞中心，并浮在卡面上方，看起来真正从孔里穿过 -->
+                <svg class="relative z-20 mx-auto -mb-4 block h-11 w-[22px] overflow-visible sm:h-16 sm:w-8" viewBox="0 0 24 48" fill="none" aria-hidden="true">
+                    <path
+                        class="tag-string stroke-slate-400 dark:stroke-slate-500"
+                        d="M12 6.5C9 18 15 30 12 47"
+                        stroke-width="1.5"
+                        stroke-linecap="round"
+                    ></path>
+                </svg>
+                <span class="tag-dip block">
+                    <span class="tag-body block">
+                        <span class="tag-face relative mx-auto block w-20 overflow-hidden rounded-md border border-slate-200 bg-[#fffdf7] px-1.5 pt-6 pb-2 text-center shadow-[0_10px_24px_rgba(15,23,42,0.14)] dark:border-slate-600 dark:bg-slate-800 sm:w-32 sm:px-3 sm:pt-7 sm:pb-3">
+                            <span
+                                class="absolute top-2 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full border-2 border-slate-300 bg-slate-200 dark:border-slate-500 dark:bg-slate-950"
+                                aria-hidden="true"
+                            ></span>
+                            <span
+                                class="pointer-events-none absolute inset-1 rounded-sm border border-dashed border-primary/30 dark:border-primary-dark/35"
+                                aria-hidden="true"
+                            ></span>
+                            <span class="relative block text-[8px] font-bold tracking-[0.2em] text-primary dark:text-primary-dark sm:text-[10px]">WORKS</span>
+                            <span class="relative mt-0.5 block text-xs font-bold text-slate-800 dark:text-slate-100 sm:mt-1 sm:text-base">个人作品</span>
+                            <span class="relative mt-0.5 block text-[10px] font-semibold text-primary dark:text-primary-dark sm:text-xs" aria-hidden="true">
+                                看看 ↗
+                            </span>
+                        </span>
+                    </span>
+                </span>
+            </span>
+        </span>
+    </a>
+</div>
+
+<style>
+    /* 冬青只在圣诞季出现，平时不占空间也不影响吊牌动效 */
+    .tag-holly {
+        display: none;
+        position: absolute;
+        top: 0;
+        left: 50%;
+        z-index: 30;
+        pointer-events: none;
+    }
+
+    :global(html.is-christmas) .tag-holly {
+        display: block;
+    }
+
+    .tag-holly-leaf {
+        position: absolute;
+        top: 4px;
+        width: 8px;
+        height: 3.5px;
+        border-radius: 100% 0 100% 0;
+        background: #15803d;
+    }
+
+    .tag-holly-leaf-left {
+        left: -9px;
+        transform: rotate(-18deg);
+    }
+
+    .tag-holly-leaf-right {
+        right: -9px;
+        transform: scaleX(-1) rotate(-18deg);
+    }
+
+    .tag-holly-berry {
+        position: absolute;
+        top: -1px;
+        left: -2px;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #dc2626;
+    }
+
+    :global(.dark) .tag-holly-leaf {
+        background: #22c55e;
+    }
+
+    :global(.dark) .tag-holly-berry {
+        background: #f87171;
+    }
+
+    @media (min-width: 640px) {
+        .tag-holly-leaf {
+            top: 6px;
+            width: 10px;
+            height: 4px;
+        }
+    }
+
+    /* 细绳 + 吊牌整体绕钉子中心左右摆动，钉子本身固定不动 */
+    .tag-pendulum {
+        transform-origin: 50% 6px;
+        animation:
+            tag-settle 1.6s cubic-bezier(0.22, 1, 0.36, 1) both,
+            tag-swing 6.4s ease-in-out 1.6s infinite;
+    }
+
+    @media (min-width: 640px) {
+        .tag-pendulum {
+            transform-origin: 50% 9px;
+        }
+    }
+
+    /* 只有吊牌本体下顿，用同一缓动与绳子同步，孔洞与绳尾始终对齐 */
+    .tag-dip {
+        perspective: 480px;
+        transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tag-hit:hover .tag-dip,
+    .tag-hit:focus-visible .tag-dip {
+        transform: translateY(3px);
+    }
+
+    /* 吊牌绕穿绳孔做 3D 翻转，摆动与翻转周期不同，避免机械同步感 */
+    .tag-body {
+        transform-origin: 50% 13px;
+        animation: tag-twist 7.3s ease-in-out 1.6s infinite;
+    }
+
+    /* 上端钉死在 6.5，控制点移到中轴拉直，下端随吊牌下顿延长 3px */
+    .tag-string {
+        d: path('M12 6.5C9 18 15 30 12 47');
+        transition: d 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tag-face {
+        transition: box-shadow 0.35s ease;
+    }
+
+    /* 翻转时纸面掠过的微光，让 3D 转动更像真实纸牌 */
+    .tag-face::after {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.65) 50%, transparent 80%);
+        opacity: 0;
+        content: '';
+        pointer-events: none;
+        animation: tag-sheen 7.3s ease-in-out 1.6s infinite;
+    }
+
+    :global(.dark) .tag-face::after {
+        background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.14) 50%, transparent 80%);
+    }
+
+    /* 鼠标移上去或键盘聚焦时像伸手扶住吊牌，离开后继续被风吹动 */
+    .tag-hit:hover .tag-pendulum,
+    .tag-hit:hover .tag-body,
+    .tag-hit:hover .tag-face::after,
+    .tag-hit:focus-visible .tag-pendulum,
+    .tag-hit:focus-visible .tag-body,
+    .tag-hit:focus-visible .tag-face::after {
+        animation-play-state: paused;
+    }
+
+    /* 桌面端 1 单位 ≈ 1.333px，延至 49.5 正好跟随孔洞下移 3px */
+    .tag-hit:hover .tag-string,
+    .tag-hit:focus-visible .tag-string {
+        d: path('M12 6.5C12 18 12 30 12 49.5');
+    }
+
+    /* 窄屏 1 单位 ≈ 0.917px，需延至 50.25 才能同样下移 3px */
+    @media (max-width: 639px) {
+        .tag-hit:hover .tag-string,
+        .tag-hit:focus-visible .tag-string {
+            d: path('M12 6.5C12 18 12 30 12 50.25');
+        }
+    }
+
+    .tag-hit:hover .tag-face,
+    .tag-hit:focus-visible .tag-face {
+        box-shadow: 0 14px 26px rgba(15, 23, 42, 0.18);
+    }
+
+    @keyframes tag-settle {
+        0% {
+            transform: rotate(-14deg);
+            opacity: 0;
+        }
+        45% {
+            transform: rotate(5deg);
+            opacity: 1;
+        }
+        72% {
+            transform: rotate(-3deg);
+        }
+        100% {
+            transform: rotate(-2deg);
+        }
+    }
+
+    @keyframes tag-swing {
+        0%,
+        100% {
+            transform: rotate(-2deg);
+        }
+        14% {
+            transform: rotate(2.4deg);
+        }
+        28% {
+            transform: rotate(-0.8deg);
+        }
+        45% {
+            transform: rotate(3deg);
+        }
+        62% {
+            transform: rotate(-2.8deg);
+        }
+        80% {
+            transform: rotate(1.2deg);
+        }
+        90% {
+            transform: rotate(-1.6deg);
+        }
+    }
+
+    @keyframes tag-twist {
+        0%,
+        100% {
+            transform: rotateY(-10deg) rotateX(2deg);
+        }
+        12% {
+            transform: rotateY(14deg) rotateX(-3deg);
+        }
+        26% {
+            transform: rotateY(-5deg) rotateX(1deg);
+        }
+        42% {
+            transform: rotateY(22deg) rotateX(-4deg);
+        }
+        58% {
+            transform: rotateY(-16deg) rotateX(3deg);
+        }
+        74% {
+            transform: rotateY(8deg) rotateX(-2deg);
+        }
+        88% {
+            transform: rotateY(-20deg) rotateX(2deg);
+        }
+    }
+
+    @keyframes tag-sheen {
+        0%,
+        100% {
+            opacity: 0.08;
+        }
+        12% {
+            opacity: 0.28;
+        }
+        26% {
+            opacity: 0.05;
+        }
+        42% {
+            opacity: 0.38;
+        }
+        58% {
+            opacity: 0.12;
+        }
+        74% {
+            opacity: 0.3;
+        }
+        88% {
+            opacity: 0.08;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .tag-pendulum {
+            animation: none;
+            transform: rotate(-2deg);
+        }
+        .tag-body {
+            animation: none;
+            transform: rotateY(-8deg);
+        }
+        .tag-dip,
+        .tag-face,
+        .tag-face::after,
+        .tag-string {
+            animation: none;
+            transition: none;
+        }
+    }
+</style>

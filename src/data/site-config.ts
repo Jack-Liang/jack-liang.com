@@ -17,10 +17,12 @@ const siteConfig: SiteConfig = {
         { text: '随想', href: '/notes' },
         { text: '文章', href: '/blog' },
         { text: '拾光', href: '/shiguang' },
+        { text: '作品', href: '/works' },
         { text: '关于我', href: '/about' },
         { text: '和我联系', href: '/contact' }
     ],
     secondaryNavLinks: [
+        { text: '作品', href: '/works' },
         { text: '关于我', href: '/about' },
         { text: '服务条款', href: '/terms' },
         { text: '和我联系', href: '/contact' }
@@ -33,7 +35,7 @@ const siteConfig: SiteConfig = {
     ],
     hero: {
         title: '你好！',
-        text: '我是 Jack Liang，一个 ABAP 开发者。很高兴能认识你。',
+        text: '我是 Jack Liang，希望这里能带给你一点新东西——关于代码，也关于代码之外的世界。',
         avatar: {
             src: 'https://img.jack-liang.com/00-headImage/avatar.jpg',
             alt: 'Jack-Liang'

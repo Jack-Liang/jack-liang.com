@@ -38,6 +38,8 @@ SAP 是服务企业发展的管理软件。这些年用下来，我慢慢理解�
 - [DYNAMIC_DATA](https://github.com/Jack-Liang/DYNAMIC_DATA)：用于在代码中动态生成数据类型的类，支持 JSON 嵌套和预配置。
 - [linktodo](https://linktodo.app/)：一个协同任务管理工具，用于在团队中管理任务和项目。
 
+更多精选作品（含开源仓库与在线工具）见 [个人作品](/works)。
+
 ## 我的其他编程技术栈：
 
 - JavaScript

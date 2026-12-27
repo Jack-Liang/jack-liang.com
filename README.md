@@ -14,6 +14,7 @@ Jack Liang 的个人网站——博客、拾光与随想，基于
   EXIF（sharp + exif-reader），详情页照片卡片、EXIF 信息行、键盘 ←/→ 翻页
 - **随想** — 短内容札记：按年份分组的时间轴与年份锚点导航（解析逻辑见
   `src/utils/notes-parser.ts`）
+- **作品** — `/works`：手工精选的代表作清单（GitHub 开源项目 + 在线工具），附一句话价值、技术标签与对应博客文章；首页 Hero 右上角有纸质吊牌入口（见 `src/data/projects.ts`、`src/components/HangingTag.astro`）
 - **AI 订阅** — `/for-agent`：复制一段消息交给 AI 助手，由它定期读取
   `/api/content-check.json`、发现更新后主动提醒（完整条目
   `/api/content.json`，规则文件
