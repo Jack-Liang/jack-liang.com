@@ -81,14 +81,15 @@ Jack Liang 的个人网站——博客、拾光与随想，基于
 
 ## 命令
 
-| 命令                 | 说明                                               |
-| -------------------- | -------------------------------------------------- |
-| `pnpm install`       | 安装依赖                                           |
-| `pnpm run dev`       | 启动开发服务器 (`localhost:4321`)                  |
-| `pnpm run build`     | 构建生产版本 (`dist/`)                             |
-| `pnpm run preview`   | 本地预览构建结果                                   |
-| `pnpm run deploy`    | 部署到 Cloudflare Workers（需先 `pnpm run build`） |
-| `pnpm run astro ...` | 运行 Astro CLI 命令                                |
+| 命令                             | 说明                                                           |
+| -------------------------------- | -------------------------------------------------------------- |
+| `pnpm install`                   | 安装依赖                                                       |
+| `pnpm run dev`                   | 启动开发服务器 (`localhost:4321`)                              |
+| `pnpm run build`                 | 构建生产版本 (`dist/`)                                         |
+| `pnpm run preview`               | 本地预览构建结果                                               |
+| `pnpm run deploy`                | 部署到 Cloudflare Workers（需先 `pnpm run build`）             |
+| `pnpm run astro ...`             | 运行 Astro CLI 命令                                            |
+| `pnpm run publish:cnblogs check` | 博客园发布脚本（完整用法见 `scripts/cnblogs_publish.py` 顶部） |
 
 ## 部署
 

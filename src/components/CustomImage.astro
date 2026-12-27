@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import type { ImageInput } from '../types';
+import { buildCfImageUrl } from '../utils/cloudflare-image';
 
 type Props = ImageInput & {
     class?: string;
@@ -16,8 +17,6 @@ type Props = ImageInput & {
 const { src, alt = '', class: className, loading = 'lazy', fetchpriority, decoding = 'async', width, height, widths, sizes, ...rest } = Astro.props as Props;
 
 // Cloudflare Image Resizing：仅对本 zone（由 astro.config 的 site 推导）下的远程图生成响应式 srcset。
-// 形如 https://img.jack-liang.com/cdn-cgi/image/width=800,format=auto,quality=80/path/img.jpg
-const QUALITY = 80;
 const zone = Astro.site ? new URL(Astro.site).hostname : '';
 
 function isOnZone(url: string): boolean {
@@ -29,16 +28,11 @@ function isOnZone(url: string): boolean {
     }
 }
 
-function cfTransform(url: string, w: number): string {
-    const u = new URL(url);
-    return `${u.origin}/cdn-cgi/image/width=${w},format=auto,quality=${QUALITY}${u.pathname}${u.search}`;
-}
-
 const stringSrc = typeof src === 'string' ? src : '';
 const widthsArr = Array.isArray(widths) ? widths : [];
 const canResize = stringSrc !== '' && isOnZone(stringSrc) && widthsArr.length > 0;
-const srcset = canResize ? widthsArr.map((w) => `${cfTransform(stringSrc, w)} ${w}w`).join(', ') : undefined;
-const resolvedSrc = canResize ? cfTransform(stringSrc, Math.max(...widthsArr)) : stringSrc;
+const srcset = canResize ? widthsArr.map((w) => `${buildCfImageUrl(stringSrc, w)} ${w}w`).join(', ') : undefined;
+const resolvedSrc = canResize ? buildCfImageUrl(stringSrc, Math.max(...widthsArr)) : stringSrc;
 ---
 
 {typeof src === 'string' ? (

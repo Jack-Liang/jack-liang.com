@@ -1,33 +1,17 @@
 ---
 import { type CollectionEntry } from 'astro:content';
 import CustomImage from './CustomImage.astro';
-import FormattedDate from './FormattedDate.astro';
+import PostMeta from './PostMeta.astro';
 
 const { post } = Astro.props as {
     post: CollectionEntry<'blog'>;
 };
-const { title, publishDate, updatedDate, featureImage, excerpt, isFeatured, tags } = post.data;
+const { title, featureImage, excerpt, isFeatured, tags } = post.data;
 ---
 
 <article class="post-card mb-12 sm:mb-16">
     <header class="post-card-header">
-        <div class="mb-2 text-sm tracking-wider uppercase text-slate-500">
-            {isFeatured && (
-                <>
-                    <span class="text-primary">精选</span>
-                    {' / '}
-                </>
-            )}
-            <FormattedDate date={publishDate} />
-            {updatedDate && (
-                <>
-                    {' '}
-                    <span>
-                        (Updated on <FormattedDate date={updatedDate} />)
-                    </span>
-                </>
-            )}
-        </div>
+        <PostMeta {post} featured={isFeatured} />
         <h2 class="text-3xl font-bold text-slate-900 dark:text-slate-100">
             <a href={`/blog/${post.id}/`}>{title}</a>
         </h2>

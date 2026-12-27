@@ -1,5 +1,6 @@
 ---
 import { getAllNotes } from '../../utils/content';
+import { formatYMD } from '../../utils/date';
 import { fnv1a } from '../../utils/hash';
 import { scatterFor, type PaperSize } from '../../utils/notes-scatter';
 import Header from '../../components/Header.astro';
@@ -11,14 +12,6 @@ const allNotes = (await getAllNotes()).map((note) => ({
     date: note.publishDate,
     content: note.rawContent
 }));
-
-function pad(n: number) {
-    return String(n).padStart(2, '0');
-}
-
-function formatStamp(date: Date) {
-    return `${date.getUTCFullYear()}.${pad(date.getUTCMonth() + 1)}.${pad(date.getUTCDate())}`;
-}
 
 // 内容越长纸条越宽（构建时定档）
 function paperSize(content: string): PaperSize {
@@ -87,7 +80,7 @@ function paperColor(id: string): number {
                                     style={`--x: ${d.x}%; --y: ${d.y}%; --r: ${d.r}deg; --z: ${d.z}; --x-sm: ${m.x}%; --y-sm: ${m.y}%;`}
                                     aria-haspopup="dialog"
                                 >
-                                    <span class="note-date">{formatStamp(note.date)}</span>
+                                    <span class="note-date">{formatYMD(note.date, '.', true)}</span>
                                     <span class="note-text">{note.content}</span>
                                 </button>
                             );

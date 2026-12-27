@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """把本仓库 src/content/blog 下的 Markdown 文章发布到博客园（MetaWeblog API）。
 
-依赖：pip3 install pyyaml
+依赖：Python 3 标准库（无需额外安装）
 
 凭据：在仓库根目录的 .env 文件中配置（.env 已在 .gitignore 中，不会入库）：
   CNBLOGS_ENDPOINT=https://rpc.cnblogs.com/metaweblog/JackDev
@@ -33,7 +33,6 @@ import xmlrpc.client
 from datetime import datetime
 from pathlib import Path
 
-import yaml
 
 # 自动定位仓库根目录（脚本位于 <repo>/scripts/）
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -73,12 +72,49 @@ def server():
     return xmlrpc.client.ServerProxy(ENDPOINT, allow_none=True)
 
 
+def parse_scalar(value):
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        return value[1:-1]
+    return value
+
+
+def parse_frontmatter(raw):
+    """解析本仓库 frontmatter 常用子集（标量、行内/块状列表），无需 PyYAML。"""
+    meta = {}
+    list_key = None
+    for line in raw.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        s = line.strip()
+        if indent == 0 and ":" in s:
+            key, _, value = s.partition(":")
+            key = key.strip()
+            value = value.strip()
+            if value.startswith("[") and value.endswith("]"):
+                meta[key] = [parse_scalar(v) for v in value[1:-1].split(",") if v.strip()]
+                list_key = None
+            elif value:
+                meta[key] = parse_scalar(value)
+                list_key = None
+            else:
+                meta[key] = []
+                list_key = key
+        elif indent > 0 and list_key and s.startswith("- "):
+            meta[list_key].append(parse_scalar(s[2:]))
+        else:
+            # 嵌套映射（featureImage / seo 等）本脚本不使用，忽略其子行
+            list_key = None
+    return meta
+
+
 def parse_post(path: Path):
     text = path.read_text(encoding="utf-8")
     m = re.match(r"^---\s*\n(.*?)\n---\s*\n", text, re.S)
     if not m:
         return None
-    meta = yaml.safe_load(m.group(1)) or {}
+    meta = parse_frontmatter(m.group(1))
     body = text[m.end():].strip()
     # MDX 专用：去掉组件导入与手绘标注标签，只保留正文文字（博客园不解析 JSX）
     body = re.sub(r"^import\s+Notation\s+from\s+.*;\s*$", "", body, flags=re.M)

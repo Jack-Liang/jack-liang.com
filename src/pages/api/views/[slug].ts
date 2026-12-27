@@ -1,5 +1,6 @@
 import type { APIContext } from 'astro';
 import { env as cfEnv } from 'cloudflare:workers';
+import { formatYMD } from '../../../utils/date';
 
 // 站点其余部分保持静态预渲染，仅此端点在 Worker 上按需执行
 export const prerender = false;
@@ -45,7 +46,7 @@ async function handler(context: APIContext): Promise<Response> {
     }
 
     // POST：先写去重表，插入成功（当天首次访问）才累加总数，天然防刷新刷量
-    const day = new Date().toISOString().slice(0, 10);
+    const day = formatYMD(new Date(), '-', true);
     const inserted = await env.DB.prepare('INSERT INTO view_visits (slug, visitor, day) VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING RETURNING 1')
         .bind(slug, await visitorHash(context.request), day)
         .first();

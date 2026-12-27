@@ -24,6 +24,7 @@
  *   第二条随想（自动算作 2026.10.25）。
  */
 
+import { pad2 } from './date';
 import { shortHash } from './hash';
 import { truncate } from './text';
 
@@ -81,8 +82,9 @@ export function parseNotes(rawMarkdown: string, sourceTag?: string): ParsedNote[
             const title = truncate(rawContent, 60);
             const excerpt = truncate(rawContent, 60);
 
-            const idSeed = `${date.y}-${String(date.m + 1).padStart(2, '0')}-${String(date.d).padStart(2, '0')}-${rawContent.replace(/\s+/g, ' ').slice(0, 10)}`;
-            const id = `note-${date.y}-${String(date.m + 1).padStart(2, '0')}-${String(date.d).padStart(2, '0')}-${shortHash(idSeed)}`;
+            const ymd = `${date.y}-${pad2(date.m + 1)}-${pad2(date.d)}`;
+            const idSeed = `${ymd}-${rawContent.replace(/\s+/g, ' ').slice(0, 10)}`;
+            const id = `note-${ymd}-${shortHash(idSeed)}`;
 
             entries.push({ id, title, publishDate, excerpt, rawContent });
         } catch (err) {

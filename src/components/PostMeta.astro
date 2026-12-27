@@ -1,0 +1,31 @@
+---
+import { type CollectionEntry } from 'astro:content';
+import FormattedDate from './FormattedDate.astro';
+
+type Props = {
+    post: CollectionEntry<'blog'>;
+    featured?: boolean;
+    class?: string;
+};
+
+const { post, featured = false, class: className = '' } = Astro.props;
+const { publishDate, updatedDate } = post.data;
+---
+
+<div class:list={['mb-2 text-sm tracking-wider uppercase text-slate-500', className]}>
+    {featured && (
+        <>
+            <span class="text-primary">精选</span>
+            {' / '}
+        </>
+    )}
+    <FormattedDate date={publishDate} />
+    {updatedDate && (
+        <>
+            {' '}
+            <span>
+                (Updated on <FormattedDate date={updatedDate} />)
+            </span>
+        </>
+    )}
+</div>

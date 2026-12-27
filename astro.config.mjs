@@ -49,15 +49,9 @@ export default defineConfig({
     ],
     // 站点未使用 session，显式关闭适配器自动配置的 SESSION KV 绑定
     session: false,
-    devToolbar: {
-        enabled: false
-    },
     vite: {
         plugins: [tailwindcss()],
         build: {
-            rollupOptions: {
-                output: {}
-            },
             assetsInlineLimit: 0,
             minify: 'terser',
             terserOptions: {

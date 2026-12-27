@@ -5,6 +5,7 @@ import CustomImage from '../../components/CustomImage.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
 import Notation from '../../components/Notation.astro';
 import { getPublishedPhotos } from '../../utils/content';
+import { formatYMD } from '../../utils/date';
 import { getPhotoMeta, type PhotoExif } from '../../utils/photo-meta';
 
 export async function getStaticPaths() {
@@ -116,7 +117,7 @@ const exifLine = exif ? [exif.model, exif.focalLength, exif.fNumber, exif.exposu
                         class="shrink-0 select-none font-mono text-sm tracking-widest text-amber-500/90 dark:text-amber-400/80"
                         datetime={publishDate.toISOString()}
                     >
-                        {publishDate.getFullYear()}·{String(publishDate.getMonth() + 1).padStart(2, '0')}·{String(publishDate.getDate()).padStart(2, '0')}
+                        {formatYMD(publishDate, '·')}
                     </time>
                 </figcaption>
             </figure>
@@ -154,6 +155,8 @@ const exifLine = exif ? [exif.model, exif.focalLength, exif.fNumber, exif.exposu
 </BaseLayout>
 
 <script>
+    import { buildCfImageUrl, isCfImageUrl } from '../../utils/cloudflare-image';
+
     // 照片详情页：左右方向键翻上一张/下一张
     document.addEventListener('keydown', (e) => {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -168,7 +171,6 @@ const exifLine = exif ? [exif.model, exif.focalLength, exif.fNumber, exif.exposu
     // 顺手套上 CDN 压缩与懒加载（头图仍保持 eager 高优先级）。
     // 运行时包裹的元素样式全靠工具类，无需 is:global；view transitions 换页后靠 page-load 重跑
     function enhanceBodyImages() {
-        const IMG_HOST = 'https://img.jack-liang.com/';
         document.querySelectorAll('article .prose img').forEach((el) => {
             const img = el as HTMLImageElement;
             const p = img.parentElement;
@@ -178,9 +180,7 @@ const exifLine = exif ? [exif.model, exif.focalLength, exif.fNumber, exif.exposu
             img.dataset.cardDone = '1';
 
             const src = img.getAttribute('src') ?? '';
-            if (src.startsWith(IMG_HOST) && !src.includes('/cdn-cgi/image/')) {
-                img.src = `${IMG_HOST}cdn-cgi/image/width=1920,format=auto/${src}`;
-            }
+            if (isCfImageUrl(src)) img.src = buildCfImageUrl(src, 1920);
             img.loading = 'lazy';
             img.decoding = 'async';
             // 构建期量好的宽高先写上占位；没量到的等加载完补写，供下次浏览用

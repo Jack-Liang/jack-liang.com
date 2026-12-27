@@ -1,18 +1,10 @@
+---
+import Icon from './Icon.astro';
+---
+
 <div id="search-box" class="search-wrapper">
     <div class="flex items-center gap-3">
-        <svg
-            xmlns="http://www.w3.org/2000/svg"
-            class="search-box-icon w-6 h-6 text-slate-400 shrink-0"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-        >
-            <circle cx="11" cy="11" r="8"></circle>
-            <path d="m21 21-4.3-4.3"></path>
-        </svg>
+        <Icon icon="search" class="search-box-icon w-6 h-6 text-slate-400 shrink-0" />
         <input
             id="search-input"
             class="w-full py-4 text-xl outline-none bg-transparent text-slate-700 dark:text-slate-200 placeholder:text-slate-400"
@@ -26,19 +18,7 @@
             class="shrink-0 w-8 h-8 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
             aria-label="Close search"
         >
-            <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="w-5 h-5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-            >
-                <path d="M18 6 6 18"></path>
-                <path d="m6 6 12 12"></path>
-            </svg>
+            <Icon icon="close" class="w-5 h-5" />
         </button>
     </div>
     <div id="search-results" class="mt-6 min-h-20 max-h-96 overflow-y-auto">
