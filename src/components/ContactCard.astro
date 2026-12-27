@@ -1,0 +1,138 @@
+---
+import siteConfig from '../data/site-config';
+import CustomImage from './CustomImage.astro';
+import Icon from './Icon.astro';
+
+const avatar = siteConfig.hero?.avatar;
+const email = 'hi@jack-liang.com';
+const socialLinks = siteConfig.socialLinks ?? [];
+const channelDesc: Record<string, string> = {
+    github: '代码与开源项目',
+    zhihu: '专栏文章与回答',
+    bilibili: '视频与分享',
+    xiaohongshu: '生活碎片与记录'
+};
+---
+
+<section aria-label="联系方式">
+    <div class="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-7 shadow-sm dark:border-slate-700/60 dark:bg-slate-800/60 sm:p-10">
+        <div class="pointer-events-none absolute -top-24 -right-24 h-64 w-64 rounded-full bg-primary/10 blur-3xl dark:bg-primary-dark/10"></div>
+        <div class="relative flex flex-col items-start gap-6 sm:flex-row sm:items-center">
+            {avatar?.src && (
+                <CustomImage {...avatar} width={160} height={160} class="h-20 w-20 shrink-0 rounded-2xl object-cover shadow-md ring-4 ring-primary/10" />
+            )}
+            <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold tracking-[0.2em] uppercase text-primary dark:text-primary-dark">Say Hello</p>
+                <h2 class="mt-1 text-2xl font-bold text-slate-900 dark:text-slate-100">Jack Liang</h2>
+                <p class="mt-1.5 text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+                    {siteConfig.description}。无论是技术交流、内容合作，还是随便聊聊，都很欢迎来信。
+                </p>
+            </div>
+        </div>
+        <div class="relative mt-7 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-6 dark:border-slate-700/60">
+            <a
+                href={`mailto:${email}`}
+                class="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition duration-300 hover:brightness-110 hover:shadow-button dark:bg-[#38b2c8]"
+            >
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                </svg>
+                发送邮件
+            </a>
+            <button
+                type="button"
+                id="copy-email"
+                data-email={email}
+                class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-medium text-slate-600 transition-colors hover:border-primary/40 hover:text-primary dark:border-slate-600 dark:bg-slate-700/50 dark:text-slate-300 dark:hover:border-primary-dark/50 dark:hover:text-primary-dark"
+            >
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <rect width="14" height="14" x="8" y="8" rx="2"></rect>
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                </svg>
+                <span class="copy-label">{email}</span>
+            </button>
+            <span id="copy-toast" class="text-xs font-medium text-primary opacity-0 transition-opacity duration-300 dark:text-primary-dark">
+                已复制
+            </span>
+        </div>
+    </div>
+
+    <div class="mt-10">
+        <div class="mb-4 flex items-center gap-3">
+            <h2 class="text-xs font-semibold tracking-[0.18em] uppercase text-slate-400 dark:text-slate-500">或者，在这些地方找到我</h2>
+            <span class="h-px flex-1 bg-slate-200 dark:bg-slate-700/60"></span>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+            {socialLinks.map((link) => (
+                <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferer"
+                    class="group flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 transition duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md dark:border-slate-700/60 dark:bg-slate-800/60 dark:hover:border-primary-dark/40"
+                >
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 transition-colors group-hover:bg-primary group-hover:text-white dark:bg-slate-700/60 dark:text-slate-300 dark:group-hover:bg-primary-dark">
+                        <Icon icon={link.icon} class="w-5 h-5 overflow-visible fill-current" />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-sm font-semibold text-slate-800 dark:text-slate-100">{link.text}</span>
+                        <span class="mt-0.5 block text-xs text-slate-400 dark:text-slate-500">{channelDesc[link.icon] ?? ''}</span>
+                    </span>
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="h-4 w-4 shrink-0 text-slate-300 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-primary dark:text-slate-500 dark:group-hover:text-primary-dark"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M7 17 17 7"></path>
+                        <path d="M7 7h10v10"></path>
+                    </svg>
+                </a>
+            ))}
+        </div>
+    </div>
+</section>
+
+<script>
+    document.addEventListener('click', async (e) => {
+        const btn = e.target instanceof Element ? e.target.closest<HTMLButtonElement>('#copy-email') : null;
+        if (!btn) return;
+        const email = btn.dataset.email || '';
+        if (!email) return;
+        const toast = document.getElementById('copy-toast');
+        try {
+            await navigator.clipboard.writeText(email);
+            if (!toast) return;
+            toast.textContent = '已复制';
+        } catch {
+            if (!toast) return;
+            toast.textContent = '请手动复制邮箱';
+        }
+        toast.style.opacity = '1';
+        window.setTimeout(() => {
+            toast.style.opacity = '0';
+        }, 1800);
+    });
+</script>

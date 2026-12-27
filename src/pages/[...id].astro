@@ -1,5 +1,6 @@
 ---
 import { type CollectionEntry, getCollection, render } from 'astro:content';
+import ContactCard from '../components/ContactCard.astro';
 import CustomImage from '../components/CustomImage.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
@@ -36,9 +37,18 @@ const { Content } = await render(page);
                 </figure>
             )}
             <div class="max-w-3xl mx-auto">
-                <div class="prose prose-slate sm:prose-lg max-w-none">
-                    <Content />
-                </div>
+                {page.id === 'contact' ? (
+                    <>
+                        <div class="prose prose-slate sm:prose-lg max-w-none mb-10">
+                            <Content />
+                        </div>
+                        <ContactCard />
+                    </>
+                ) : (
+                    <div class="prose prose-slate sm:prose-lg max-w-none">
+                        <Content />
+                    </div>
+                )}
             </div>
         </article>
     </main>
