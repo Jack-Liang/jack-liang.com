@@ -29,7 +29,7 @@ Jack Liang 的个人网站——博客、拾光与随想，基于
   站内搜索、首页内容统计、随机一篇（页头 3D 骰子、首页/博客列表/404）
 - RSS 全文输出：混合主 feed `/rss.xml`，分类订阅 `/rss/blog.xml`、`/rss/shiguang.xml`、`/rss/notes.xml`
 - SEO：canonical URLs、OpenGraph、Twitter Card、站点地图、JSON-LD
-- Markdown & MDX 支持，Rough Notation 手绘标注组件（浏览器按需从 CDN 加载）
+- Markdown & MDX 支持，Rough Notation 手绘标注组件（MDX 中直接写 `<Notation>` 即可，无需 import；浏览器按需从 CDN 加载）
 - Figtree 可变字体（Astro Fonts API）：自动子集化与预加载，通过 CSS 变量注入
 
 ## 集成包

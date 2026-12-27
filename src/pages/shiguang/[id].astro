@@ -3,6 +3,7 @@ import { type CollectionEntry, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CustomImage from '../../components/CustomImage.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
+import Notation from '../../components/Notation.astro';
 import { getPublishedPhotos } from '../../utils/content';
 import { getPhotoMeta, type PhotoExif } from '../../utils/photo-meta';
 
@@ -146,7 +147,7 @@ const exifLine = exif ? [exif.model, exif.focalLength, exif.fNumber, exif.exposu
             )}
 
             <div class="prose prose-slate dark:prose-invert sm:prose-lg mt-10 max-w-none" data-body-image-dimensions={JSON.stringify(bodyImageDimensions)}>
-                <Content />
+                <Content components={{ Notation }} />
             </div>
         </article>
     </main>

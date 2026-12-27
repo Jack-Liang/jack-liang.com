@@ -2,6 +2,7 @@
 import { type CollectionEntry, getCollection, render } from 'astro:content';
 import ContactCard from '../components/ContactCard.astro';
 import CustomImage from '../components/CustomImage.astro';
+import Notation from '../components/Notation.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 export async function getStaticPaths() {
@@ -40,13 +41,13 @@ const { Content } = await render(page);
                 {page.id === 'contact' ? (
                     <>
                         <div class="prose prose-slate sm:prose-lg max-w-none mb-10">
-                            <Content />
+                            <Content components={{ Notation }} />
                         </div>
                         <ContactCard />
                     </>
                 ) : (
                     <div class="prose prose-slate sm:prose-lg max-w-none">
-                        <Content />
+                        <Content components={{ Notation }} />
                     </div>
                 )}
             </div>

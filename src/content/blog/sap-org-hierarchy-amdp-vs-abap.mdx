@@ -18,8 +18,6 @@ seo:
     src: 'https://img.jack-liang.com/sap-org-hierarchy-amdp-vs-abap/network_nodes.jpg'
 ---
 
-import Notation from '../../components/Notation.astro';
-
 先说最反直觉的那个数字。
 
 同一份报表，同一个数据库，同一天同一台机器：**数据量 1,469 行时，纯 ABAP 比 AMDP 快 2.9 倍；数据量 10,140 行时，两者打平；只有按组织下钻、且子树有上万节点时，AMDP 才反超 10%。**（把 AMDP 一路优化到底之后，1,469 行那一档也只追到 2.4 倍。）
