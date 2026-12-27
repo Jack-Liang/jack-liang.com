@@ -80,12 +80,17 @@ def parse_post(path: Path):
         return None
     meta = yaml.safe_load(m.group(1)) or {}
     body = text[m.end():].strip()
+    # MDX 专用：去掉组件导入与手绘标注标签，只保留正文文字（博客园不解析 JSX）
+    body = re.sub(r"^import\s+Notation\s+from\s+.*;\s*$", "", body, flags=re.M)
+    body = re.sub(r"</?Notation\b[^>]*>", "", body)
+    body = re.sub(r"\n{3,}", "\n\n", body).strip()
     return {
         "file": str(path),
         "slug": path.stem,
         "title": str(meta.get("title", path.stem)).strip(),
         "excerpt": str(meta.get("excerpt", "")).strip(),
         "tags": [str(t) for t in (meta.get("tags") or [])],
+        "categories_override": [str(t) for t in (meta.get("cnblogs_categories") or [])],
         "date": parse_date(meta.get("publishDate")),
         "source_url": str(meta.get("source_url", "")).strip(),
         "body": body,
@@ -118,12 +123,15 @@ def save_state(state):
 
 
 def build_post_obj(post):
-    categories = list(post["tags"]) or ["技术"]
+    categories = post.get("categories_override") or list(post["tags"]) or ["技术"]
     if "[Markdown]" not in categories:
         categories.insert(0, "[Markdown]")
+    body = post["body"]
+    if post["source_url"]:
+        body += f"\n\n---\n\n原文链接：{post['source_url']}"
     obj = {
         "title": post["title"],
-        "description": post["body"],
+        "description": body,
         "categories": categories,
         "mt_keywords": ",".join(post["tags"]),
     }
@@ -133,7 +141,7 @@ def build_post_obj(post):
 
 
 def all_posts():
-    files = sorted(BLOG_DIR.glob("*.md"))
+    files = sorted(list(BLOG_DIR.glob("*.md")) + list(BLOG_DIR.glob("*.mdx")))
     return [p for f in files if (p := parse_post(f))]
 
 
