@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import { parseNotes } from '../../utils/notes-parser';
-import { COLS_DESKTOP, COLS_MOBILE, rowsFor, scatterFor } from '../../utils/notes-scatter';
+import { scatterFor, type PaperSize } from '../../utils/notes-scatter';
 import Header from '../../components/Header.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
@@ -18,11 +18,6 @@ const allNotes = notesData.flatMap((entry) => {
 });
 allNotes.sort((a, b) => b.date.getTime() - a.date.getTime());
 
-// 构建时预渲染散布（由内容 key 派生，刷新后纸条位置不变）
-const scatterKey = allNotes.map((n) => n.id).join('|');
-const spotsDesktop = scatterFor(allNotes.length, scatterKey, COLS_DESKTOP);
-const spotsMobile = scatterFor(allNotes.length, scatterKey, COLS_MOBILE);
-
 function pad(n: number) {
     return String(n).padStart(2, '0');
 }
@@ -32,12 +27,17 @@ function formatStamp(date: Date) {
 }
 
 // 内容越长纸条越宽（构建时定档）
-function paperSize(content: string): 's' | 'm' | 'l' {
+function paperSize(content: string): PaperSize {
     const len = content.replace(/\s+/g, '').length;
     if (len <= 16) return 's';
     if (len <= 40) return 'm';
     return 'l';
 }
+
+const noteInputs = allNotes.map((n) => ({ id: n.id, size: paperSize(n.content) }));
+// 构建时预渲染散落位置（由各纸条 id 派生，刷新后原位；桌面/移动各自独立）
+const deskDesktop = scatterFor(noteInputs, 'desktop');
+const deskMobile = scatterFor(noteInputs, 'mobile');
 
 // 纸色板数量（与 CSS 中 .pc-0 ~ .pc-(N-1) 对应）
 const PALETTE_COUNT = 6;
@@ -67,25 +67,37 @@ function paperColor(id: string): number {
                 <p class="mt-4 text-slate-500 dark:text-slate-400">生活不是我们活过的日子，而是我们记住的日子。</p>
             </div>
 
+            {allNotes.length > 0 && (
+                <div class="desk-tools">
+                    <span class="desk-tools-hint">点击一张纸条捡起来看看，翻翻挑挑</span>
+                    <div class="desk-tools-actions">
+                        <button type="button" id="pick-random-note">
+                            随手抽一张
+                        </button>
+                        <button type="button" id="reshuffle-desk">
+                            重新撒一遍
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {allNotes.length === 0 ? (
                 <p class="rounded-2xl border border-dashed border-slate-300 py-16 text-center text-slate-400 dark:border-slate-700 dark:text-slate-500">
                     还没有随想，先去写一张纸条吧。
                 </p>
             ) : (
                 <div class="notes-desk-outer">
-                    <div
-                        id="notes-desk"
-                        class="notes-desk"
-                        style={`--rows-sm: ${rowsFor(allNotes.length, COLS_MOBILE)}; --rows: ${rowsFor(allNotes.length, COLS_DESKTOP)};`}
-                    >
+                    <div id="notes-desk" class="notes-desk" style={`--h-sm: ${deskMobile.heightRatio}; --h: ${deskDesktop.heightRatio};`}>
                         {allNotes.map((note, index) => {
-                            const d = spotsDesktop[index];
-                            const m = spotsMobile[index];
+                            const d = deskDesktop.spots[index];
+                            const m = deskMobile.spots[index];
                             return (
                                 <button
                                     type="button"
                                     class={`note-paper pc-${paperColor(note.id)} size-${paperSize(note.content)}`}
-                                    style={`--x: ${d.x}%; --y: ${d.y}%; --r: ${d.r}deg; --z: ${d.z}; --tx: ${d.tapeX}px; --x-sm: ${m.x}%; --y-sm: ${m.y}%;`}
+                                    data-id={note.id}
+                                    data-size={paperSize(note.content)}
+                                    style={`--x: ${d.x}%; --y: ${d.y}%; --r: ${d.r}deg; --z: ${d.z}; --x-sm: ${m.x}%; --y-sm: ${m.y}%;`}
                                     aria-haspopup="dialog"
                                 >
                                     <span class="note-date">{formatStamp(note.date)}</span>
@@ -96,8 +108,6 @@ function paperColor(id: string): number {
                     </div>
                 </div>
             )}
-
-            {allNotes.length > 0 && <p class="mt-6 text-center text-xs text-slate-400 dark:text-slate-500">点击一张纸条捡起来看看</p>}
         </div>
     </main>
 
@@ -137,13 +147,13 @@ function paperColor(id: string): number {
     .notes-desk {
         container-type: inline-size;
         position: relative;
-        /* 奇数列下沉半行（高低错落），画布多算半行 */
-        min-height: calc((var(--rows-sm, 1) + 0.5) * 184px);
+        /* 画布高度随宽度等比变化，保证散落密度与碰撞关系在各屏宽一致 */
+        aspect-ratio: 1 / var(--h-sm, 2);
     }
 
     @media (min-width: 640px) {
         .notes-desk {
-            min-height: calc((var(--rows, 1) + 0.5) * 188px);
+            aspect-ratio: 1 / var(--h, 1.5);
         }
     }
 
@@ -188,15 +198,14 @@ function paperColor(id: string): number {
 
     /* ===== 纸条 ===== */
     .note-paper {
-        --w: 196px;
+        --w: 300px;
         position: absolute;
         left: var(--x-sm, 50%);
         top: var(--y-sm, 50%);
         z-index: var(--z, 1);
         transform: translate(-50%, -50%) rotate(var(--r, 0deg));
-        /* 宽度上限按画布宽计（cqw），两列窄画布下保证 < 列距，杜绝同排互叠 */
-        width: min(var(--w), 36cqw);
-        padding: 0.8rem 0.9rem 0.7rem;
+        width: min(var(--w), 54cqw);
+        padding: 0.85rem 1rem 0.8rem;
         background: var(--paper-bg);
         color: var(--paper-ink);
         border: 1px solid var(--paper-edge);
@@ -206,6 +215,15 @@ function paperColor(id: string): number {
             0 6px 14px rgba(100, 80, 40, 0.12);
         text-align: left;
         cursor: pointer;
+        transition:
+            transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
+            box-shadow 0.25s ease,
+            opacity 0.25s ease,
+            filter 0.25s ease;
+    }
+
+    /* 整桌重新撒一遍时，位置与旋转同步缓慢滑行 */
+    .notes-desk.is-shuffling .note-paper {
         transition:
             left 0.7s cubic-bezier(0.3, 0.7, 0.2, 1),
             top 0.7s cubic-bezier(0.3, 0.7, 0.2, 1),
@@ -219,41 +237,28 @@ function paperColor(id: string): number {
         .note-paper {
             left: var(--x, 50%);
             top: var(--y, 50%);
-            width: min(var(--w), 21cqw);
+            width: min(var(--w), 34cqw);
         }
     }
 
     .size-s {
-        --w: 168px;
+        --w: 260px;
     }
     .size-m {
-        --w: 196px;
+        --w: 300px;
     }
     .size-l {
-        --w: 226px;
+        --w: 340px;
     }
 
-    /* 顶部一截半透明胶带（水平位置随纸条随机偏移，更像随手贴的） */
-    .note-paper::before {
-        content: '';
-        position: absolute;
-        top: -11px;
-        left: calc(50% + var(--tx, 0px));
-        width: 68px;
-        height: 22px;
-        transform: translateX(-50%) rotate(calc(var(--r, 0deg) * -0.5));
-        background: rgba(234, 220, 178, 0.55);
-        border-left: 1px dashed rgba(120, 100, 60, 0.2);
-        border-right: 1px dashed rgba(120, 100, 60, 0.2);
-        box-shadow: 0 1px 2px rgba(100, 80, 40, 0.14);
-    }
-
+    /* 捏起一角：稍微抬起、转正、放大，像从桌上捡起来 */
     .note-paper:hover,
     .note-paper:focus-visible {
-        z-index: 10;
+        z-index: 30;
+        transform: translate(-50%, -50%) translateY(-8px) rotate(calc(var(--r, 0deg) * 0.55)) scale(1.05);
         box-shadow:
-            0 2px 4px rgba(100, 80, 40, 0.16),
-            0 14px 28px rgba(100, 80, 40, 0.2);
+            0 4px 8px rgba(100, 80, 40, 0.18),
+            0 18px 32px rgba(100, 80, 40, 0.24);
         outline: none;
     }
 
@@ -270,7 +275,7 @@ function paperColor(id: string): number {
 
     .note-date {
         display: block;
-        font-size: 11px;
+        font-size: 11.5px;
         letter-spacing: 0.06em;
         color: color-mix(in srgb, var(--paper-ink) 48%, transparent);
         font-variant-numeric: tabular-nums;
@@ -281,10 +286,51 @@ function paperColor(id: string): number {
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 3;
         overflow: hidden;
-        margin-top: 0.3rem;
-        font-size: 0.875rem;
+        margin-top: 0.35rem;
+        font-size: 0.9rem;
         line-height: 1.65;
         white-space: pre-line;
+    }
+
+    /* ===== 桌面上方的小工具条 ===== */
+    .desk-tools {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem 1.25rem;
+        margin-bottom: 1.25rem;
+        font-size: 0.75rem;
+        color: rgb(148 163 184);
+    }
+
+    .desk-tools-actions {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .desk-tools button {
+        padding: 0.35rem 0.75rem;
+        border: 1px solid rgba(148, 163, 184, 0.4);
+        border-radius: 9999px;
+        color: inherit;
+        background: transparent;
+        cursor: pointer;
+        transition:
+            background-color 0.2s ease,
+            border-color 0.2s ease,
+            color 0.2s ease;
+    }
+
+    .desk-tools button:hover,
+    .desk-tools button:focus-visible {
+        border-color: var(--color-primary);
+        color: var(--color-primary);
+        outline: none;
+    }
+
+    :global(.dark) .desk-tools {
+        color: rgb(100 116 139);
     }
 
     /* ===== 拾起弹层 ===== */
@@ -338,21 +384,6 @@ function paperColor(id: string): number {
             0 32px 80px rgba(0, 0, 0, 0.38);
     }
 
-    /* 弹层纸条上同样贴一截胶带 */
-    .note-card::before {
-        content: '';
-        position: absolute;
-        top: -12px;
-        left: 50%;
-        width: 96px;
-        height: 24px;
-        transform: translateX(-50%) rotate(-1.5deg);
-        background: rgba(234, 220, 178, 0.55);
-        border-left: 1px dashed rgba(120, 100, 60, 0.2);
-        border-right: 1px dashed rgba(120, 100, 60, 0.2);
-        box-shadow: 0 1px 2px rgba(100, 80, 40, 0.14);
-    }
-
     .note-close {
         position: absolute;
         top: 0.6rem;
@@ -392,67 +423,71 @@ function paperColor(id: string): number {
     }
 
     /* ===== 暗色：夜里桌面上的纸条，纸色不变、桌面加深；每色微压暗 ===== */
-    .dark .pc-0 {
+    :global(.dark) .pc-0 {
         --paper-bg: #f7f0dd;
     }
-    .dark .pc-1 {
+    :global(.dark) .pc-1 {
         --paper-bg: #f3e9b8;
     }
-    .dark .pc-2 {
+    :global(.dark) .pc-2 {
         --paper-bg: #e0ecf3;
     }
-    .dark .pc-3 {
+    :global(.dark) .pc-3 {
         --paper-bg: #e1ecda;
     }
-    .dark .pc-4 {
+    :global(.dark) .pc-4 {
         --paper-bg: #f5e1db;
     }
-    .dark .pc-5 {
+    :global(.dark) .pc-5 {
         --paper-bg: #e9e3f2;
     }
 
-    .dark .notes-desk-outer {
+    :global(.dark) .notes-desk-outer {
         border-color: rgba(51, 65, 85, 0.8);
         background:
             radial-gradient(rgba(56, 189, 200, 0.07) 1px, transparent 1.5px) 0 0 / 26px 26px,
             linear-gradient(160deg, #131c2e, #0f1626);
     }
 
-    .dark .note-paper,
-    .dark .note-card {
+    :global(.dark) .note-paper,
+    :global(.dark) .note-card {
         border-color: color-mix(in srgb, var(--paper-ink) 22%, transparent);
     }
 
-    .dark .note-paper {
+    :global(.dark) .note-paper {
         box-shadow:
             0 2px 4px rgba(0, 0, 0, 0.4),
             0 8px 20px rgba(0, 0, 0, 0.5);
     }
 
-    .dark .note-paper:hover,
-    .dark .note-paper:focus-visible {
+    :global(.dark) .note-paper:hover,
+    :global(.dark) .note-paper:focus-visible {
         box-shadow:
             0 3px 6px rgba(0, 0, 0, 0.45),
             0 16px 34px rgba(0, 0, 0, 0.6);
     }
 
-    .dark .note-card {
+    :global(.dark) .note-card {
         box-shadow:
             0 6px 16px rgba(0, 0, 0, 0.5),
             0 36px 90px rgba(0, 0, 0, 0.65);
     }
 
-    .dark .note-backdrop {
+    :global(.dark) .note-backdrop {
         background: rgba(2, 6, 23, 0.7);
     }
 </style>
 
 <script>
+    import { scatterFor, type PaperSize } from '../../utils/notes-scatter';
+
     // 模块级状态：view transitions 换页时 <script> 不重新执行，
     // 绑定逻辑全部走 setupNotesDesk()（astro:page-load）。
     // 注意：不依赖动画 onfinish/oncancel 维护状态——无渲染帧的环境
     // （无头浏览器、后台标签页）里动画可能跑完但事件永不派发，会卡死状态机。
     let activePaper: HTMLElement | null = null;
+    let closingPaper: HTMLElement | null = null;
+    let returnFocusTo: HTMLElement | null = null;
     let flight: Animation | null = null;
     let flightTimer: number | null = null;
 
@@ -492,6 +527,50 @@ function paperColor(id: string): number {
             closePaper();
         });
         modal.querySelector('.note-close')?.addEventListener('click', closePaper);
+
+        const pickButton = document.getElementById('pick-random-note');
+        pickButton?.addEventListener('click', () => {
+            if (activePaper) return;
+            if (papers.length === 0) return;
+            // 从上方按钮抽卡时，关闭后焦点回到按钮，避免跳到下方纸条带着页面滚动
+            openPaper(papers[Math.floor(Math.random() * papers.length)], pickButton);
+        });
+
+        document.getElementById('reshuffle-desk')?.addEventListener('click', () => {
+            if (activePaper) return;
+            reshuffle(desk, papers);
+        });
+    }
+
+    /** 用新种子把整桌纸条重新撒一遍 */
+    let shuffleTimer: number | null = null;
+    function reshuffle(desk: HTMLElement, papers: HTMLElement[]) {
+        const inputs = papers.map((p) => ({
+            id: p.dataset.id ?? '',
+            size: (p.dataset.size ?? 'm') as PaperSize
+        }));
+        const seed = String(Math.floor(Math.random() * 1e9));
+        const desktop = scatterFor(inputs, 'desktop', seed);
+        const mobile = scatterFor(inputs, 'mobile', seed);
+
+        if (shuffleTimer !== null) window.clearTimeout(shuffleTimer);
+        desk.classList.add('is-shuffling');
+        // 等过渡类生效后再改坐标，确保纸条是滑过去而不是瞬移
+        requestAnimationFrame(() => {
+            papers.forEach((p, i) => {
+                const d = desktop.spots[i];
+                const m = mobile.spots[i];
+                p.style.setProperty('--x', `${d.x}%`);
+                p.style.setProperty('--y', `${d.y}%`);
+                p.style.setProperty('--r', `${d.r}deg`);
+                p.style.setProperty('--z', String(d.z));
+                p.style.setProperty('--x-sm', `${m.x}%`);
+                p.style.setProperty('--y-sm', `${m.y}%`);
+            });
+            desk.style.setProperty('--h', String(desktop.heightRatio));
+            desk.style.setProperty('--h-sm', String(mobile.heightRatio));
+        });
+        shuffleTimer = window.setTimeout(() => desk.classList.remove('is-shuffling'), 800);
     }
 
     function flightPose(paper: HTMLElement, card: HTMLElement) {
@@ -507,8 +586,13 @@ function paperColor(id: string): number {
         return { dx, dy, s, r };
     }
 
-    function openPaper(paper: HTMLElement) {
+    function openPaper(paper: HTMLElement, origin: HTMLElement = paper) {
         if (activePaper) return;
+        // 上一张还在飞回桌面时，先把它复原，避免残留半透明空位
+        if (closingPaper) {
+            closingPaper.classList.remove('is-lifted');
+            closingPaper = null;
+        }
         const modal = document.getElementById('note-modal');
         const card = document.getElementById('note-card');
         const modalDate = document.getElementById('note-modal-date');
@@ -528,12 +612,13 @@ function paperColor(id: string): number {
         }
 
         activePaper = paper;
+        returnFocusTo = origin;
         clearFlight();
         paper.classList.add('is-lifted');
         modal.classList.add('open');
         modal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
-        card.focus();
+        card.focus({ preventScroll: true });
 
         if (prefersReduced()) return;
 
@@ -566,6 +651,7 @@ function paperColor(id: string): number {
         if (!modal || !card) return;
 
         activePaper = null;
+        closingPaper = paper;
         clearFlight();
 
         const finish = () => {
@@ -573,7 +659,9 @@ function paperColor(id: string): number {
             modal.setAttribute('aria-hidden', 'true');
             document.body.style.overflow = '';
             paper.classList.remove('is-lifted');
-            paper.focus();
+            if (closingPaper === paper) closingPaper = null;
+            (returnFocusTo ?? paper).focus({ preventScroll: true });
+            returnFocusTo = null;
         };
 
         if (prefersReduced()) {
@@ -629,6 +717,8 @@ function paperColor(id: string): number {
         clearFlight();
         activePaper?.classList.remove('is-lifted');
         activePaper = null;
+        closingPaper = null;
+        returnFocusTo = null;
         document.body.style.overflow = '';
     });
     setupNotesDesk();
