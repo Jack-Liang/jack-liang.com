@@ -65,6 +65,15 @@ const { ...head } = Astro.props;
                     }
                 }
 
+                function closeMenu() {
+                    const menu = document.querySelector('.menu');
+                    if (!menu || !menu.classList.contains('is-visible')) return;
+                    menu.classList.remove('is-visible');
+                    document.querySelector('.menu-toggle')?.setAttribute('aria-expanded', 'false');
+                    document.querySelector('.menu-toggle')?.setAttribute('aria-label', 'Open Menu');
+                    document.querySelector('.menu-toggle-icon')?.classList.remove('is-active');
+                }
+
                 function closeShortcuts() {
                     const backdrop = document.getElementById('shortcut-backdrop');
                     if (!backdrop || backdrop.classList.contains('hidden')) return;
@@ -138,7 +147,7 @@ const { ...head } = Astro.props;
                     searchToggle?.classList.add('is-active');
                     searchToggle?.setAttribute('aria-expanded', 'true');
                     setTimeout(() => searchInput?.focus(), 100);
-                    document.querySelector('.menu')?.classList.remove('is-visible');
+                    closeMenu();
                 }
 
                 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -164,6 +173,11 @@ const { ...head } = Astro.props;
 
                 document.addEventListener('click', (e) => {
                     const target = e.target;
+
+                    // 点击菜单与开关以外的任何位置都先收起菜单，避免后续分支提前 return 跳过
+                    if (!target.closest || (!target.closest('.menu') && !target.closest('.menu-toggle'))) {
+                        closeMenu();
+                    }
 
                     if (target.closest && target.closest('#theme-toggle')) {
                         const toggleBtn = target.closest('#theme-toggle');
@@ -282,6 +296,8 @@ const { ...head } = Astro.props;
                             closeSearch();
                             return;
                         }
+                        closeMenu();
+                        return;
                     }
                     // ⌘K / Ctrl+K 全局唤起搜索
                     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
