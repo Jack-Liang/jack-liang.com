@@ -226,14 +226,52 @@ const jsonLd = {
             color: #38b2c8;
         }
 
-        /* 代码块复制按钮：注入到每个 pre 内 */
-        .prose pre {
+        /* 代码块：Mac 风格窗口栏 + 行号（纯装饰，不参与复制） */
+        .prose pre.astro-code {
             position: relative;
         }
+        .code-window-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.6rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+        }
+        .code-dot {
+            width: 0.65rem;
+            height: 0.65rem;
+            border-radius: 9999px;
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+        }
+        .code-dot--red {
+            background: #ff5f56;
+        }
+        .code-dot--yellow {
+            background: #ffbd2e;
+        }
+        .code-dot--green {
+            background: #27c93f;
+        }
+        .prose pre.astro-code code {
+            counter-reset: code-line;
+        }
+        .prose pre.astro-code .line::before {
+            counter-increment: code-line;
+            content: counter(code-line);
+            display: inline-block;
+            width: 2ch;
+            margin-right: 1.5rem;
+            text-align: right;
+            color: rgba(225, 228, 232, 0.32);
+            user-select: none;
+        }
+
+        /* 代码块复制按钮：注入到每个 pre 内 */
         .code-copy-btn {
             position: absolute;
-            top: 0.6rem;
-            right: 0.6rem;
+            top: 0.65rem;
+            right: 0.85rem;
             padding: 0.15rem 0.55rem;
             font-size: 0.72rem;
             line-height: 1.4;
@@ -350,6 +388,20 @@ const jsonLd = {
             });
         }
 
+        // 窗口红绿灯：仅装饰，不参与文本复制
+        function bindCodeWindowBars() {
+            document.querySelectorAll<HTMLElement>('.prose pre.astro-code').forEach((pre) => {
+                if (pre.dataset.windowBar) return;
+                pre.dataset.windowBar = '1';
+                const bar = document.createElement('span');
+                bar.className = 'code-window-bar';
+                bar.setAttribute('aria-hidden', 'true');
+                bar.innerHTML =
+                    '<span class="code-dot code-dot--red"></span><span class="code-dot code-dot--yellow"></span><span class="code-dot code-dot--green"></span>';
+                pre.prepend(bar);
+            });
+        }
+
         // 长代码折叠：超高代码块限高收起，底部按钮展开/收起
         function bindCodeCollapse() {
             document.querySelectorAll<HTMLElement>('.prose pre').forEach((pre) => {
@@ -374,11 +426,13 @@ const jsonLd = {
 
         refreshToc();
         bindCopyButtons();
+        bindCodeWindowBars();
         bindCodeCollapse();
         updateProgressBar();
         document.addEventListener('astro:page-load', () => {
             refreshToc();
             bindCopyButtons();
+            bindCodeWindowBars();
             bindCodeCollapse();
             updateProgressBar();
         });
