@@ -191,10 +191,10 @@ import Icon from './Icon.astro';
 </script>
 
 <style>
-    .search-box-icon {
+    :global(.search-box-icon) {
         transform-origin: center;
     }
-    .is-searching .search-box-icon {
+    .is-searching :global(.search-box-icon) {
         animation: search-scan 0.85s ease-in-out infinite;
     }
     @keyframes search-scan {
@@ -207,7 +207,7 @@ import Icon from './Icon.astro';
         }
     }
     @media (prefers-reduced-motion: reduce) {
-        .is-searching .search-box-icon {
+        .is-searching :global(.search-box-icon) {
             animation: none;
         }
     }
