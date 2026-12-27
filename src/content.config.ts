@@ -12,8 +12,7 @@ const seoSchema = (image: ImageFunction) =>
     z.object({
         title: z.string().min(5).max(120).optional(),
         description: z.string().min(15).max(160).optional(),
-        image: imageSchema(image).optional(),
-        pageType: z.enum(['website', 'article']).default('website')
+        image: imageSchema(image).optional()
     });
 
 const blog = defineCollection({
@@ -51,10 +50,7 @@ const pages = defineCollection({
 });
 
 const notes = defineCollection({
-    loader: glob({ pattern: '**/*.md', base: './src/content/notes' }),
-    schema: z.object({
-        year: z.number().optional()
-    })
+    loader: glob({ pattern: '**/*.md', base: './src/content/notes' })
 });
 
 const photography = defineCollection({

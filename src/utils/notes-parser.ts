@@ -24,6 +24,9 @@
  *   第二条随想（自动算作 2026.10.25）。
  */
 
+import { shortHash } from './hash';
+import { truncate } from './text';
+
 export type ParsedNote = {
     id: string;
     title: string;
@@ -34,28 +37,6 @@ export type ParsedNote = {
 
 const DATE_RE = /^(\d{4})\.(\d{2})\.(\d{2})\s*$/;
 const HEADING_RE = /^##\s+(\d{4}\.\d{2}\.\d{2})\s*(.*)$/;
-
-/**
- * 从字符串稳定生成一个短 hash（6 位 base-36），
- * 用来让相同（日期 + 内容前 10 字）的条目 id 保持稳定。
- */
-function shortHash(text: string): string {
-    let h = 2166136261 >>> 0;
-    for (let i = 0; i < text.length; i++) {
-        h ^= text.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-    }
-    return (h >>> 0).toString(36).slice(0, 6);
-}
-
-/**
- * 截断字符串到 maxLen，超出时加省略号。同时清理多余空白字符。
- */
-function truncate(s: string, maxLen: number): string {
-    const clean = s.replace(/\s+/g, ' ').trim();
-    if (clean.length <= maxLen) return clean;
-    return clean.slice(0, maxLen).trimEnd() + '…';
-}
 
 export function parseNotes(rawMarkdown: string, sourceTag?: string): ParsedNote[] {
     const entries: ParsedNote[] = [];

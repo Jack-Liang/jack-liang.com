@@ -3,7 +3,6 @@ import { type CollectionEntry, getCollection, render } from 'astro:content';
 import Comments from '../../components/Comments.astro';
 import CustomImage from '../../components/CustomImage.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
-import Subscribe from '../../components/Subscribe.astro';
 import siteConfig from '../../data/site-config';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { sortPostsByDateDesc } from '../../utils/post-utils';
@@ -173,44 +172,11 @@ const jsonLd = {
                         </div>
                     </nav>
                 )}
-                <!-- <div class="flex flex-wrap mt-8 text-sm gap-x-3 gap-y-1 sm:mt-12 sm:text-base">
-                    <span class="font-semibold">Share:</span>
-                    <a
-                        class="transition duration-300 text-primary hover:text-slate-700"
-                        href={`https://bsky.app/intent/compose?text=${encodeURIComponent(title + ' ' + href)}`}
-                        target="_blank"
-                        rel="noopener noreferer"
-                        aria-label="Share on Bluesky">Bluesky</a
-                    >
-                    <a
-                        class="transition duration-300 text-primary hover:text-slate-700"
-                        href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(href)}&text=${encodeURIComponent(title)}`}
-                        target="_blank"
-                        rel="noopener noreferer"
-                        aria-label="Share on X">X/Twitter</a
-                    >
-                    <a
-                        class="transition duration-300 text-primary hover:text-slate-700"
-                        href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(href)}`}
-                        target="_blank"
-                        rel="noopener noreferer"
-                        aria-label="Share on Facebook">Facebook</a
-                    >
-                    <a
-                        class="transition duration-300 text-primary hover:text-slate-700"
-                        href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(href)}&summary=${encodeURIComponent(title)}`}
-                        target="_blank"
-                        rel="noopener noreferer"
-                        aria-label="Share on LinkedIn">LinkedIn</a
-                    >
-                </div> -->
             </div>
         </article>
         {(prevPost || nextPost) && (
             <div class="max-w-3xl mx-auto mb-12 sm:mb-16">
-                <h2 class="after:bg-primary mb-8 text-sm tracking-wider text-slate-900 uppercase after:mt-4 after:block after:h-px after:w-16 after:content-[''] sm:mb-12">
-                    继续阅读
-                </h2>
+                <h2 class="section-underline mb-8 text-sm tracking-wider text-slate-900 uppercase sm:mb-12">继续阅读</h2>
                 <div class="grid gap-4 sm:grid-cols-2">
                     {prevPost && (
                         <a
@@ -243,7 +209,6 @@ const jsonLd = {
                 </div>
             </div>
         )}
-        <Subscribe class="mt-16 mb-12 sm:mt-24 sm:mb-16" />
         <Comments />
     </main>
     <style is:global>
@@ -316,6 +281,8 @@ const jsonLd = {
         }
     </style>
     <script>
+        import { copyText } from '../../utils/clipboard';
+
         // 目录滚动高亮：滚动时取视口顶部之上最近的标题
         let tocItems: { link: HTMLAnchorElement; heading: HTMLElement }[] = [];
 
@@ -361,31 +328,6 @@ const jsonLd = {
             },
             { passive: true }
         );
-
-        // 复制工具：Clipboard API 失败时回退 execCommand（兼容非安全上下文）
-        async function copyText(text: string): Promise<boolean> {
-            try {
-                await navigator.clipboard.writeText(text);
-                return true;
-            } catch {
-                const ta = document.createElement('textarea');
-                ta.value = text;
-                ta.style.position = 'fixed';
-                ta.style.opacity = '0';
-                document.body.appendChild(ta);
-                ta.select();
-                let ok = false;
-                // execCommand 虽已废弃，仍是非安全上下文下唯一可用的复制降级方案
-                const copyViaCommand = (document as unknown as { execCommand?: (commandId: string) => boolean }).execCommand;
-                try {
-                    ok = copyViaCommand ? copyViaCommand.call(document, 'copy') : false;
-                } catch {
-                    ok = false;
-                }
-                ta.remove();
-                return ok;
-            }
-        }
 
         // 代码块一键复制：给每个 prose 内的 pre 注入按钮
         function bindCopyButtons() {

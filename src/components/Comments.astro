@@ -1,15 +1,5 @@
----
-export interface Props {
-    title?: string;
-}
-
-const { title = '评论' } = Astro.props;
----
-
 <section class="max-w-3xl mx-auto mt-16 mb-12 sm:mt-24 sm:mb-16">
-    <h2 class="after:bg-primary mb-8 text-sm tracking-wider text-slate-900 dark:text-white uppercase after:mt-4 after:block after:h-px after:w-16 after:content-[''] sm:mb-12">
-        {title}
-    </h2>
+    <h2 class="section-underline mb-8 text-sm tracking-wider text-slate-900 dark:text-white uppercase sm:mb-12">评论</h2>
     <div class="giscus"></div>
 </section>
 
@@ -46,15 +36,11 @@ const { title = '评论' } = Astro.props;
             }
         }
 
-        document.addEventListener('theme-change', function (e) {
-            updateGiscusTheme(e.detail.isDark);
-        });
-
-        const observer = new MutationObserver(function () {
-            const isDark = document.documentElement.classList.contains('dark');
-            updateGiscusTheme(isDark);
-        });
-
-        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+        if (!window.__giscusThemeBound) {
+            window.__giscusThemeBound = true;
+            document.addEventListener('theme-change', function (e) {
+                updateGiscusTheme(e.detail.isDark);
+            });
+        }
     })();
 </script>

@@ -20,6 +20,6 @@ jobs:
                       --max-retries 2
                       --timeout 20
                       --accept '200..400,429'
-                      --exclude '.*(zhihu\.com|xhslink\.com|xiaohongshu\.com|giscus\.app|buttondown\.com).*'
+                      --exclude '.*(zhihu\.com|xhslink\.com|xiaohongshu\.com|giscus\.app).*'
                       'https://jack-liang.com/sitemap-0.xml'
                   fail: true

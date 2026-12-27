@@ -1,5 +1,4 @@
 ---
-import { getCollection } from 'astro:content';
 import ChristmasSnow from '../components/ChristmasSnow.astro';
 import ContentStatsRow from '../components/ContentStatsRow.astro';
 import FeaturedPostPreview from '../components/FeaturedPostPreview.astro';
@@ -7,13 +6,12 @@ import HangingTag from '../components/HangingTag.astro';
 import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
 import PostPreview from '../components/PostPreview.astro';
-import Subscribe from '../components/Subscribe.astro';
 import siteConfig from '../data/site-config';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { sortPostsByDateDesc } from '../utils/post-utils';
+import { getPublishedBlogPosts } from '../utils/content';
 
 const homeLatestPostCount = 6;
-const posts = (await getCollection('blog')).filter(({ data }) => !data.draft).sort(sortPostsByDateDesc);
+const posts = await getPublishedBlogPosts();
 const featuredPosts = posts.filter(({ data }) => data.isFeatured);
 const latestPosts = posts.filter(({ data }) => !data.isFeatured).slice(0, homeLatestPostCount);
 ---
@@ -44,9 +42,7 @@ const latestPosts = posts.filter(({ data }) => !data.isFeatured).slice(0, homeLa
             {latestPosts?.length > 0 && (
                 <>
                     <div class="max-w-3xl mx-auto mb-8 sm:mb-12">
-                        <h2 class="after:bg-primary text-sm tracking-wider text-slate-900 dark:text-slate-100 uppercase after:mt-4 after:block after:h-px after:w-16 after:content-['']">
-                            最新文章
-                        </h2>
+                        <h2 class="section-underline text-sm tracking-wider text-slate-900 dark:text-slate-100 uppercase">最新文章</h2>
                     </div>
                     <div class="max-w-3xl mx-auto xl:max-w-6xl">
                         {latestPosts.map((post) => (
@@ -63,7 +59,6 @@ const latestPosts = posts.filter(({ data }) => !data.isFeatured).slice(0, homeLa
                     </div>
                 </>
             )}
-            <Subscribe class="mt-12 sm:mt-16" />
         </div>
     </main>
 </BaseLayout>

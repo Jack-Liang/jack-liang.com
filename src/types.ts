@@ -9,22 +9,7 @@ export type Link = {
 };
 
 export type SocialLink = Link & {
-    icon:
-        | 'bluesky'
-        | 'codepen'
-        | 'dev'
-        | 'facebook'
-        | 'github'
-        | 'instagram'
-        | 'linkedin'
-        | 'mastodon'
-        | 'medium'
-        | 'reddit'
-        | 'x'
-        | 'youtube'
-        | 'bilibili'
-        | 'zhihu'
-        | 'xiaohongshu';
+    icon: 'github' | 'zhihu' | 'bilibili' | 'xiaohongshu';
 };
 
 export type Hero = {
@@ -34,31 +19,17 @@ export type Hero = {
     backgroundImage?: ImageInput;
 };
 
-export type SubscribeForm = {
-    action: string;
-    emailFieldName?: string;
-    hiddenFields?: { name: string; value: string }[];
-    honeypotFieldName?: string;
-};
-
-export type Subscribe = {
-    enabled?: boolean;
-    title?: string;
-    text?: string;
-    form?: SubscribeForm;
-};
-
 export type ForAgent = {
-    enabled?: boolean;
-    cardTitle?: string;
-    cardText?: string;
-    cardCta?: string;
-    pageTitle?: string;
-    pageIntro?: string;
+    enabled: boolean;
+    cardTitle: string;
+    cardText: string;
+    cardCta: string;
+    pageTitle: string;
+    pageIntro: string;
     /** 短启动指令（用户复制后粘贴给 Agent，引导 Agent 读取 ai-subscription.md） */
-    systemPrompt?: string;
+    systemPrompt: string;
     /** AI 订阅规则全文内容（Agent 通过 GET /for-agent/ai-subscription.md 读取，人类页面不展示） */
-    agentProtocol?: string;
+    agentProtocol: string;
 };
 
 export type Analytics = {
@@ -75,8 +46,7 @@ export type SiteConfig = {
     secondaryNavLinks?: Link[];
     socialLinks?: SocialLink[];
     hero?: Hero;
-    subscribe?: Subscribe;
-    forAgent?: ForAgent;
+    forAgent: ForAgent;
     analytics?: Analytics;
     postsPerPage?: number;
 };

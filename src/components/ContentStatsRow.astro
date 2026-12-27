@@ -1,7 +1,5 @@
 ---
-import { getCollection } from 'astro:content';
-import { parseNotes, type ParsedNote } from '../utils/notes-parser';
-import { sortPostsByDateDesc } from '../utils/post-utils';
+import { getAllNotes, getPublishedBlogPosts, getPublishedPhotos } from '../utils/content';
 import { countWords, formatWordCount } from '../utils/word-count';
 
 interface StatItem {
@@ -14,28 +12,13 @@ interface StatItem {
     href: string;
 }
 
-// --- 随想 ---
-const notesEntries = await getCollection('notes');
-const allNotes: ParsedNote[] = [];
-for (const entry of notesEntries) {
-    const raw = typeof entry.body === 'string' ? entry.body : '';
-    allNotes.push(...parseNotes(raw, entry.id));
-}
-allNotes.sort((a, b) => b.publishDate.getTime() - a.publishDate.getTime());
+const [allNotes, posts, photos] = await Promise.all([getAllNotes(), getPublishedBlogPosts(), getPublishedPhotos()]);
 const notesLatest = allNotes[0]?.excerpt;
-
-// --- 文章 ---
-const posts = (await getCollection('blog')).filter(({ data }) => !data.draft).sort(sortPostsByDateDesc);
 const blogLatest = posts[0]?.data.title;
+const shiguangLatest = photos[0]?.data.title;
 
 // --- 写作总字数（已发布文章 + 随想）---
 const totalWords = posts.reduce((sum, post) => sum + countWords(post.body ?? ''), 0) + allNotes.reduce((sum, note) => sum + countWords(note.rawContent), 0);
-
-// --- 拾光 ---
-const photos = (await getCollection('photography'))
-    .filter(({ data }) => !data.draft)
-    .sort((a, b) => b.data.publishDate.getTime() - a.data.publishDate.getTime());
-const shiguangLatest = photos[0]?.data.title;
 
 const items: StatItem[] = [
     {

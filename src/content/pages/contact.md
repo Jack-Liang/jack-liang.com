@@ -2,7 +2,7 @@
 title: 和我联系
 seo:
   title: Contact
-  description: Get in touch through email or social media! Let me know how I can help.
+  description: 通过邮件或社交媒体与 Jack Liang 取得联系，欢迎交流技术与想法。
 ---
 
 感谢您联系我！无论您有问题、建议，还是只是想分享您的想法，我都非常乐意倾听。欢迎通过下面的方式与我取得联系，我会尽快回复。

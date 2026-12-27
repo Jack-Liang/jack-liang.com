@@ -1,10 +1,7 @@
 ---
-type Props = { class?: string };
-
-const { class: className } = Astro.props;
 ---
 
-<div class:list={['hanging-tag pointer-events-none absolute right-1 top-0 z-20 sm:right-10', className]}>
+<div class="hanging-tag pointer-events-none absolute right-1 top-0 z-20 sm:right-10">
     <!-- 点击热区固定不动，动效只作用在内部视觉元素上，鼠标不会追着吊牌跑 -->
     <a
         href="/works"

@@ -1,17 +1,11 @@
 ---
-import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import RandomPostButton from '../components/RandomPostButton.astro';
+import { buildTagCounts, getPublishedBlogPosts } from '../utils/content';
 
-const posts = (await getCollection('blog')).filter(({ data }) => !data.draft);
+const posts = await getPublishedBlogPosts();
 const randomPostUrls = posts.map((post) => `/blog/${post.id}/`);
-
-const tagCounts = new Map<string, number>();
-posts.forEach((post) => {
-    (post.data.tags ?? []).forEach((tag) => {
-        tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
-    });
-});
-const topTags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+const topTags = buildTagCounts(posts).slice(0, 6);
 ---
 
 <BaseLayout title="页面不存在" description="你访问的页面不存在或已被移动">
@@ -28,29 +22,7 @@ const topTags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6)
                 >
                     返回首页
                 </a>
-                <button
-                    id="random-post-btn"
-                    data-posts={JSON.stringify(randomPostUrls)}
-                    class="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-6 py-2.5 font-medium text-slate-600 transition-colors duration-300 hover:bg-primary hover:border-primary hover:text-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-[#38b2c8] dark:hover:border-[#38b2c8] dark:hover:text-white"
-                >
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        class="h-4 w-4"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        aria-hidden="true"
-                    >
-                        <rect x="3" y="3" width="18" height="18" rx="4"></rect>
-                        <circle cx="8.2" cy="8.2" r="1.2" fill="currentColor" stroke="none"></circle>
-                        <circle cx="15.8" cy="8.2" r="1.2" fill="currentColor" stroke="none"></circle>
-                        <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"></circle>
-                        <circle cx="8.2" cy="15.8" r="1.2" fill="currentColor" stroke="none"></circle>
-                        <circle cx="15.8" cy="15.8" r="1.2" fill="currentColor" stroke="none"></circle>
-                    </svg>
-                    随机读一篇
-                </button>
+                <RandomPostButton urls={randomPostUrls} label="随机读一篇" class="px-6 py-2.5" />
             </div>
 
             {topTags.length > 0 && (
@@ -69,19 +41,3 @@ const topTags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6)
         </div>
     </main>
 </BaseLayout>
-
-<script>
-    import { navigate } from 'astro:transitions/client';
-
-    document.getElementById('random-post-btn')?.addEventListener('click', () => {
-        try {
-            const btn = document.getElementById('random-post-btn');
-            const urls = JSON.parse(btn?.dataset.posts || '[]');
-            if (urls.length > 0) {
-                navigate(urls[Math.floor(Math.random() * urls.length)]);
-            }
-        } catch {
-            // 清单解析失败时按钮不动作
-        }
-    });
-</script>

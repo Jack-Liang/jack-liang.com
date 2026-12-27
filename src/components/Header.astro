@@ -1,6 +1,6 @@
 ---
-import { getCollection } from 'astro:content';
 import siteConfig from '../data/site-config';
+import { getPublishedBlogPosts } from '../utils/content';
 import CustomImage from './CustomImage.astro';
 import HeaderNavLink from './HeaderNavLink.astro';
 import Search from './Search.astro';
@@ -8,7 +8,7 @@ import Search from './Search.astro';
 const primaryNavLinks = siteConfig.primaryNavLinks ?? [];
 
 // 随机一篇：全站头部入口，链接清单构建时内联
-const randomPostUrls = (await getCollection('blog')).filter(({ data }) => !data.draft).map((post) => `/blog/${post.id}/`);
+const randomPostUrls = (await getPublishedBlogPosts()).map((post) => `/blog/${post.id}/`);
 
 const dicePips: Record<number, string[]> = {
     1: ['C'],
@@ -528,17 +528,6 @@ const { class: className, sticky = false } = Astro.props;
     /* 暗→亮用真实 DOM 渐亮，按钮直接做一次回弹作为即时反馈 */
     #theme-toggle.is-pressing {
         animation: theme-toggle-press 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-    }
-    @keyframes theme-toggle-press {
-        0% {
-            transform: scale(1);
-        }
-        40% {
-            transform: scale(0.88);
-        }
-        100% {
-            transform: scale(1);
-        }
     }
     .theme-icon-sun,
     .theme-icon-moon {

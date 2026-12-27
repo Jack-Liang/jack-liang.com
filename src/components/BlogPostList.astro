@@ -2,7 +2,7 @@
 import type { CollectionEntry } from 'astro:content';
 import Icon from './Icon.astro';
 import PostPreview from './PostPreview.astro';
-import Subscribe from './Subscribe.astro';
+import RandomPostButton from './RandomPostButton.astro';
 
 interface Props {
     posts: CollectionEntry<'blog'>[];
@@ -75,21 +75,7 @@ const pageUrl = (n: number) => (n === 1 ? baseUrl : `${baseUrl}${n}/`);
 
     <!-- 随机一篇 -->
     <div class="flex justify-center mt-10">
-        <button
-            id="random-post-btn"
-            data-posts={JSON.stringify(randomPostUrls)}
-            class="inline-flex items-center gap-2 rounded-full bg-white border border-slate-200 px-5 py-2 text-sm font-medium text-slate-600 transition-colors duration-300 hover:bg-primary hover:border-primary hover:text-white dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-[#38b2c8] dark:hover:border-[#38b2c8] dark:hover:text-white"
-        >
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="4"></rect>
-                <circle cx="8.2" cy="8.2" r="1.2" fill="currentColor" stroke="none"></circle>
-                <circle cx="15.8" cy="8.2" r="1.2" fill="currentColor" stroke="none"></circle>
-                <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"></circle>
-                <circle cx="8.2" cy="15.8" r="1.2" fill="currentColor" stroke="none"></circle>
-                <circle cx="15.8" cy="15.8" r="1.2" fill="currentColor" stroke="none"></circle>
-            </svg>
-            随机一篇
-        </button>
+        <RandomPostButton urls={randomPostUrls} />
     </div>
 </div>
 
@@ -152,30 +138,3 @@ const pageUrl = (n: number) => (n === 1 ? baseUrl : `${baseUrl}${n}/`);
         </div>
     </nav>
 )}
-
-<Subscribe class="my-12 sm:my-16" />
-
-<script>
-    import { navigate } from 'astro:transitions/client';
-
-    // 随机跳转一篇文章（链接清单构建时内联在 data-posts）
-    function bindRandomButton() {
-        const randomBtn = document.getElementById('random-post-btn');
-        if (randomBtn && !randomBtn.dataset.bound) {
-            randomBtn.dataset.bound = '1';
-            randomBtn.addEventListener('click', () => {
-                try {
-                    const urls = JSON.parse(randomBtn.dataset.posts || '[]');
-                    if (urls.length > 0) {
-                        navigate(urls[Math.floor(Math.random() * urls.length)]);
-                    }
-                } catch {
-                    // 清单解析失败时按钮不动作
-                }
-            });
-        }
-    }
-
-    bindRandomButton();
-    document.addEventListener('astro:page-load', bindRandomButton);
-</script>

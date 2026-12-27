@@ -39,33 +39,39 @@ const { ...head } = Astro.props;
 
                 let searchCloseTimer = 0;
 
+                function resetSearchState() {
+                    const searchModal = document.getElementById('search-modal');
+                    searchModal?.classList.remove('is-open', 'is-closing');
+                    searchModal?.classList.add('hidden');
+                    searchModal?.setAttribute('aria-hidden', 'true');
+                    const searchToggle = document.getElementById('search-toggle');
+                    searchToggle?.classList.remove('is-active');
+                    searchToggle?.setAttribute('aria-expanded', 'false');
+                    const searchContainer = document.getElementById('search-container');
+                    if (searchContainer) {
+                        searchContainer.style.maxHeight = '';
+                        searchContainer.style.overflowY = '';
+                    }
+                    const input = document.getElementById('search-input');
+                    if (input) input.value = '';
+                    const results = document.getElementById('search-results');
+                    const emptyTemplate = document.getElementById('search-empty-template');
+                    if (results && emptyTemplate instanceof HTMLTemplateElement) {
+                        results.innerHTML = '';
+                        results.appendChild(emptyTemplate.content.cloneNode(true));
+                    }
+                }
+
                 function closeSearch() {
                     const searchModal = document.getElementById('search-modal');
-                    const searchToggle = document.getElementById('search-toggle');
                     if (!searchModal || searchModal.classList.contains('hidden')) return;
                     window.clearTimeout(searchCloseTimer);
                     searchModal.classList.remove('is-open');
                     searchModal.classList.add('is-closing');
                     searchModal.setAttribute('aria-hidden', 'true');
-                    searchToggle?.classList.remove('is-active');
-                    searchToggle?.setAttribute('aria-expanded', 'false');
-                    searchCloseTimer = window.setTimeout(() => {
-                        searchModal.classList.add('hidden');
-                        searchModal.classList.remove('is-closing');
-                        const searchContainer = document.getElementById('search-container');
-                        if (searchContainer) {
-                            searchContainer.style.maxHeight = '';
-                            searchContainer.style.overflowY = '';
-                        }
-                        const input = document.getElementById('search-input');
-                        if (input) input.value = '';
-                        const results = document.getElementById('search-results');
-                        const emptyTemplate = document.getElementById('search-empty-template');
-                        if (results && emptyTemplate instanceof HTMLTemplateElement) {
-                            results.innerHTML = '';
-                            results.appendChild(emptyTemplate.content.cloneNode(true));
-                        }
-                    }, 180);
+                    document.getElementById('search-toggle')?.classList.remove('is-active');
+                    document.getElementById('search-toggle')?.setAttribute('aria-expanded', 'false');
+                    searchCloseTimer = window.setTimeout(resetSearchState, 180);
                 }
 
                 function openSearch() {
@@ -220,12 +226,7 @@ const { ...head } = Astro.props;
                     const savedTheme = localStorage.getItem('theme');
                     applyTheme(savedTheme ? savedTheme === 'dark' : darkQuery.matches);
                     window.clearTimeout(searchCloseTimer);
-                    const searchModal = document.getElementById('search-modal');
-                    searchModal?.classList.remove('is-open', 'is-closing');
-                    searchModal?.classList.add('hidden');
-                    searchModal?.setAttribute('aria-hidden', 'true');
-                    document.getElementById('search-toggle')?.classList.remove('is-active');
-                    document.getElementById('search-toggle')?.setAttribute('aria-expanded', 'false');
+                    resetSearchState();
                 });
             })();
         </script>

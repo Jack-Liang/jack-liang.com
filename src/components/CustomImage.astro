@@ -8,30 +8,12 @@ type Props = ImageInput & {
     height?: number;
     sizes?: string;
     widths?: number[];
-    format?: 'avif' | 'webp' | 'png' | 'jpg' | 'jpeg';
     loading?: 'lazy' | 'eager';
     fetchpriority?: 'high' | 'low' | 'auto';
     decoding?: 'async' | 'sync' | 'auto';
-    objectPosition?: string;
 };
 
-const {
-    src,
-    alt = '',
-    class: className,
-    loading = 'lazy',
-    fetchpriority,
-    decoding = 'async',
-    objectPosition,
-    width,
-    height,
-    widths,
-    sizes,
-    ...rest
-} = Astro.props as Props;
-
-// 将 objectPosition 转换为 Tailwind class
-const objectPositionClass = objectPosition ? `object-[${objectPosition}]` : 'object-center';
+const { src, alt = '', class: className, loading = 'lazy', fetchpriority, decoding = 'async', width, height, widths, sizes, ...rest } = Astro.props as Props;
 
 // Cloudflare Image Resizing：仅对本 zone（由 astro.config 的 site 推导）下的远程图生成响应式 srcset。
 // 形如 https://img.jack-liang.com/cdn-cgi/image/width=800,format=auto,quality=80/path/img.jpg
@@ -61,7 +43,7 @@ const resolvedSrc = canResize ? cfTransform(stringSrc, Math.max(...widthsArr)) :
 
 {typeof src === 'string' ? (
     <img
-        class={`object-cover ${objectPositionClass} ${className}`}
+        class={`object-cover object-center ${className}`}
         src={resolvedSrc}
         srcset={srcset}
         sizes={sizes}
@@ -74,7 +56,7 @@ const resolvedSrc = canResize ? cfTransform(stringSrc, Math.max(...widthsArr)) :
     />
 ) : (
     <Image
-        class={`object-cover ${objectPositionClass} ${className}`}
+        class={`object-cover object-center ${className}`}
         src={src}
         alt={alt}
         loading={loading}

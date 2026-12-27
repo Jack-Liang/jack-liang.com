@@ -12,8 +12,8 @@ Jack Liang 的个人网站——博客、拾光与随想，基于
 - **拾光** —
   摄影集：列表页按原始宽高比做等高行（justified）自适应排布；构建期提取照片主色与
   EXIF（sharp + exif-reader），详情页照片卡片、EXIF 信息行、键盘 ←/→ 翻页
-- **随想** — 短内容札记：按年份分组的时间轴与年份锚点导航（解析逻辑见
-  `src/utils/notes-parser.ts`）
+- **随想** — 短内容札记：按日期散落的「纸条桌面」布局（解析与散布逻辑见
+  `src/utils/notes-parser.ts`、`src/utils/notes-scatter.ts`）
 - **作品** — `/works`：手工精选的代表作清单（GitHub 开源项目 + 在线工具），附一句话价值、技术标签与对应博客文章；首页 Hero 右上角有纸质吊牌入口（见 `src/data/projects.ts`、`src/components/HangingTag.astro`）
 - **AI 订阅** — `/for-agent`：复制一段消息交给 AI 助手，由它定期读取
   `/api/content-check.json`、发现更新后主动提醒（完整条目
@@ -23,35 +23,30 @@ Jack Liang 的个人网站——博客、拾光与随想，基于
 ## 站点特性
 
 - Astro 7 + Tailwind CSS 4
-- 深色模式：跟随系统、切换动画（View Transitions 圆形扩散）、theme-color 与
-  giscus 评论主题同步
+- 深色模式：跟随系统、切换动画（亮→暗 View Transitions 圆形扩散、暗→亮柔和渐亮）、
+  theme-color 与 giscus 评论主题同步
 - 全站回到顶部、404 页、Pagefind
-  站内搜索、首页内容统计、随机一篇（首页/博客列表/404）
+  站内搜索、首页内容统计、随机一篇（页头 3D 骰子、首页/博客列表/404）
 - RSS 全文输出：混合主 feed `/rss.xml`，分类订阅 `/rss/blog.xml`、`/rss/shiguang.xml`、`/rss/notes.xml`
 - SEO：canonical URLs、OpenGraph、Twitter Card、站点地图、JSON-LD
-- Markdown & MDX 支持，Rough Notation 手绘标注组件
-- Figtree 可变字体（`@fontsource-variable/figtree`）：woff2 预加载，字体路径通过
-  CSS 变量注入
+- Markdown & MDX 支持，Rough Notation 手绘标注组件（浏览器按需从 CDN 加载）
+- Figtree 可变字体（Astro Fonts API）：自动子集化与预加载，通过 CSS 变量注入
 
 ## 集成包
 
-| 包名                                      | 用途                                        |
-| ----------------------------------------- | ------------------------------------------- |
-| `astro`                                   | 框架核心（v7）                              |
-| `@astrojs/mdx`                            | MDX 支持                                    |
-| `@astrojs/sitemap`                        | 站点地图生成                                |
-| `@astrojs/rss`                            | RSS 订阅                                    |
-| `@astrojs/markdown-remark`                | Markdown 处理管线（接入自定义 remark 插件） |
-| `tailwindcss` + `@tailwindcss/typography` | 样式与文档排版（v4）                        |
-| `@tailwindcss/vite`                       | Tailwind v4 的 Vite 插件                    |
-| `astro-pagefind`                          | 静态站点搜索                                |
-| `pagefind`                                | Pagefind 搜索运行时（搜索分包）             |
-| `@fontsource-variable/figtree`            | Figtree 可变字体                            |
-| `sharp` + `exif-reader`                   | 照片元信息（主色、尺寸、EXIF）              |
-| `satori` + `@resvg/resvg-js`              | OG 分享卡渲染                               |
-| `rough-notation`                          | 手绘标注效果                                |
-| `marked`                                  | Markdown 渲染（RSS 全文等）                 |
-| `vite`                                    | 构建配置（Terser 压缩、手动分包）           |
+| 包名                                      | 用途                               |
+| ----------------------------------------- | ---------------------------------- |
+| `astro`                                   | 框架核心（v7）                     |
+| `@astrojs/mdx`                            | MDX 支持                           |
+| `@astrojs/sitemap`                        | 站点地图生成                       |
+| `@astrojs/rss`                            | RSS 订阅                           |
+| `tailwindcss` + `@tailwindcss/typography` | 样式与文档排版（v4）               |
+| `@tailwindcss/vite`                       | Tailwind v4 的 Vite 插件           |
+| `astro-pagefind`                          | 静态站点搜索（含 Pagefind 运行时） |
+| `sharp` + `exif-reader`                   | 照片元信息（主色、尺寸、EXIF）     |
+| `satori` + `@resvg/resvg-js`              | OG 分享卡渲染                      |
+| `marked`                                  | Markdown 渲染（RSS 全文等）        |
+| `vite`                                    | 构建配置（Terser 压缩、手动分包）  |
 
 ## 配置说明
 
@@ -75,10 +70,9 @@ Jack Liang 的个人网站——博客、拾光与随想，基于
 │   │   └── pages/             # 静态页面
 │   ├── data/                  # 站点配置
 │   ├── layouts/               # 布局组件
-│   ├── pages/                 # 页面路由（含 api/、og/、for-agent）
-│   ├── remark/                # Remark 插件
+│   ├── pages/                 # 页面路由（含 api/、rss/、for-agent）
 │   ├── styles/                # 全局样式
-│   ├── utils/                 # photo-meta、og-image、notes-parser、post-utils 等工具
+│   ├── utils/                 # content、clipboard、notes-parser、notes-scatter、photo-meta 等工具
 │   └── content.config.ts      # 内容集合配置
 ├── astro.config.mjs           # Astro 配置
 ├── wrangler.toml              # Cloudflare Workers 配置
@@ -109,8 +103,9 @@ pnpm exec wrangler deploy # 手动部署（通常不需要，push 即部署）
 
 ## 深色模式
 
-自动检测系统偏好，支持手动切换并持久化到 localStorage，切换带 View Transitions
-动画，配置在 `src/styles/global.css`。
+自动检测系统偏好，支持手动切换并持久化到 localStorage；亮→暗使用 View Transitions
+圆形扩散，暗→亮使用柔和渐亮。动画样式在 `src/styles/global.css`，切换逻辑在
+`src/layouts/BaseLayout.astro`。
 
 ## License
 

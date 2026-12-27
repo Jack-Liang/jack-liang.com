@@ -1,12 +1,13 @@
 ---
-import { type CollectionEntry, getCollection, render } from 'astro:content';
+import { type CollectionEntry, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import CustomImage from '../../components/CustomImage.astro';
 import FormattedDate from '../../components/FormattedDate.astro';
+import { getPublishedPhotos } from '../../utils/content';
 import { getPhotoMeta, type PhotoExif } from '../../utils/photo-meta';
 
 export async function getStaticPaths() {
-    const photos = (await getCollection('photography', ({ data }) => !data.draft)).sort((a, b) => b.data.publishDate.getTime() - a.data.publishDate.getTime());
+    const photos = await getPublishedPhotos();
     return Promise.all(
         photos.map(async (photo, index) => {
             const meta = typeof photo.data.image.src === 'string' ? await getPhotoMeta(photo.data.image.src) : null;

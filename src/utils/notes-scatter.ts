@@ -8,6 +8,9 @@
  * - 传入额外的 seed 可以整桌重新撒一遍（用于「重新撒一遍」按钮）。
  */
 
+import { fnv1a } from './hash';
+import { mulberry32 } from './random';
+
 export type PaperSize = 's' | 'm' | 'l';
 export type DeskProfile = 'desktop' | 'mobile';
 
@@ -59,18 +62,9 @@ const GAP: Record<DeskProfile, number> = {
     mobile: 0.006
 };
 
-function fnvHash(text: string): number {
-    let h = 2166136261 >>> 0;
-    for (let i = 0; i < text.length; i++) {
-        h ^= text.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
-}
-
 /** FNV-1a 对同前缀 id 会产生相近值，再做一次雪崩混合，保证相邻日期的随机量互不相关 */
 function seedFor(key: string): number {
-    let h = fnvHash(key);
+    let h = fnv1a(key);
     h ^= h >>> 16;
     h = Math.imul(h, 0x85ebca6b);
     h ^= h >>> 13;
@@ -79,15 +73,8 @@ function seedFor(key: string): number {
     return h >>> 0;
 }
 
-function mulberry32(seed: number): () => number {
-    let a = seed >>> 0;
-    const next = () => {
-        a |= 0;
-        a = (a + 0x6d2b79f5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+function seededRandom(seed: number): () => number {
+    const next = mulberry32(seed);
     // 预热几轮，进一步消除相近种子首轮输出的相关性
     for (let i = 0; i < 4; i++) next();
     return next;
@@ -119,7 +106,7 @@ export function scatterFor(notes: ScatterInput[], profile: DeskProfile, seed = '
 
     // 按面积估算画布高度，留出约 15% 空隙让纸条聚成一桌、可挑可拣
     const boxes = notes.map((note) => {
-        const rand = mulberry32(seedFor(note.id + '|' + seed));
+        const rand = seededRandom(seedFor(note.id + '|' + seed));
         const w = PAPER_W[profile][note.size];
         const h = PAPER_H[profile];
         const maxR = MAX_ROTATION[profile];
@@ -137,7 +124,7 @@ export function scatterFor(notes: ScatterInput[], profile: DeskProfile, seed = '
 
     // 几个随机「小堆」中心：部分纸条围绕它们成簇散落，堆与堆之间留白，
     // 避免均匀铺满后自然形成列对齐；其余纸条全画布自由撒点。
-    const clusterRand = mulberry32(seedFor('clusters|' + seed));
+    const clusterRand = seededRandom(seedFor('clusters|' + seed));
     const clusters = Array.from({ length: 5 }, () => ({
         x: 0.14 + clusterRand() * 0.72,
         y: 0.1 + clusterRand() * 0.8
@@ -149,7 +136,7 @@ export function scatterFor(notes: ScatterInput[], profile: DeskProfile, seed = '
     const byId = new Map<string, ScatterSpot>();
 
     for (const box of ordered) {
-        const rand = mulberry32(seedFor(box.note.id + '|' + seed));
+        const rand = seededRandom(seedFor(box.note.id + '|' + seed));
         // 与上面同一序列，先跳过用于生成旋转的第一次采样
         rand();
 

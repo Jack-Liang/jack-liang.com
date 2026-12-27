@@ -10,13 +10,7 @@
     --color-primary-dark: #38b2c8;
 
     --color-bg-page: #eef0f4;
-    --color-bg-secondary: #f8fafc;
-
     --color-text-primary: #334155;
-    --color-text-secondary: #64748b;
-    --color-text-muted: #94a3b8;
-
-    --color-border: #e2e8f0;
 
     --shadow-avatar: 0 0 0 11px --alpha(var(--color-primary) / 15%), 0 0 0 22px --alpha(var(--color-primary) / 10%);
     --shadow-button: 0 0 0 6px --alpha(var(--color-primary) / 17.5%);
@@ -55,13 +49,7 @@
     color-scheme: dark;
 
     --color-bg-page: #0f172a;
-    --color-bg-secondary: #1e293b;
-
     --color-text-primary: #f1f5f9;
-    --color-text-secondary: #cbd5e1;
-    --color-text-muted: #64748b;
-
-    --color-border: #334155;
 
     --color-prose-body: #cbd5e1;
     --color-prose-headings: #f1f5f9;
@@ -278,4 +266,14 @@ html.theme-to-dark::view-transition-new(theme-toggle-icon) {
 
 .dark .site-logo {
     filter: brightness(0) invert(1);
+}
+
+/* 页面/章节标题下方的短横线 */
+.section-underline::after {
+    content: '';
+    display: block;
+    width: 4rem;
+    height: 1px;
+    margin-top: 1rem;
+    background-color: var(--color-primary);
 }

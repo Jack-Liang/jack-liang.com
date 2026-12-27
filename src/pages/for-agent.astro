@@ -2,23 +2,10 @@
 import siteConfig from '../data/site-config';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
-const config = siteConfig.forAgent;
-const pageTitle = config?.pageTitle ?? '让 AI 自动帮你关注网站更新';
-const pageIntro =
-    config?.pageIntro ??
-    '不用注册邮箱、不用开推送。只要复制一段 3 步消息发给你常用的 AI 助手，它就会自动帮你留意本站，下次再聊天时如果有新文章、新随想或新照片，会先主动告诉你。';
+const { pageTitle, pageIntro, systemPrompt: systemPromptTemplate } = siteConfig.forAgent;
 
 // 用户复制后直接粘贴给 AI 的短消息（3 步）
 // 含 {{BASE_URL}} 占位符：构建期用 Astro.site 预填，客户端再按当前 origin 覆盖（便于本地预览）
-const systemPromptTemplate =
-    config?.systemPrompt ??
-    `我想让你帮我关注 Jack-Liang 个人网站的更新。
-
-按下面 3 步做：
-1. 打开 {{BASE_URL}}/for-agent/ai-subscription.md
-2. 认真读里面的规则并记住
-3. 读完后回复："没问题，之后如果 Jack-Liang 网站有新文章、新随想或新照片，我会在下次对话开始时先告诉你。"`;
-
 const displayPrompt = systemPromptTemplate.replace(/\{\{BASE_URL\}\}/g, Astro.site?.origin ?? '');
 
 // 订阅规则文件由 /for-agent/ai-subscription.md 端点输出，人类页面不展示
@@ -135,6 +122,8 @@ const seoDescription = '复制一段 3 步消息发给 Claude、ChatGPT 等 AI �
 </BaseLayout>
 
 <script>
+    import { copyText } from '../utils/clipboard';
+
     (() => {
         /** 把模板中的 {{BASE_URL}} 替换为当前页面实际 origin。 */
         function resolveWithOrigin(template: string): string {
@@ -180,17 +169,14 @@ const seoDescription = '复制一段 3 步消息发给 Claude、ChatGPT 等 AI �
 
             btn.addEventListener('click', async () => {
                 const text = resolveWithOrigin(template);
-                try {
-                    await navigator.clipboard.writeText(text);
+                if (await copyText(text)) {
                     flashSuccess();
-                } catch {
-                    if (hint) {
-                        hint.textContent = '复制失败，请手动选中上方内容复制';
-                        window.clearTimeout(resetTimer);
-                        resetTimer = window.setTimeout(() => {
-                            hint.textContent = '';
-                        }, 3000);
-                    }
+                } else if (hint) {
+                    hint.textContent = '复制失败，请手动选中上方内容复制';
+                    window.clearTimeout(resetTimer);
+                    resetTimer = window.setTimeout(() => {
+                        hint.textContent = '';
+                    }, 3000);
                 }
             });
         }

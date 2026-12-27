@@ -1,18 +1,8 @@
 ---
-import { getCollection } from 'astro:content';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { buildTagCounts, getPublishedBlogPosts } from '../../../utils/content';
 
-const posts = (await getCollection('blog')).filter((post) => !post.data.draft);
-
-const tagCounts = new Map<string, number>();
-
-posts.forEach((post) => {
-    (post.data.tags ?? []).forEach((tag) => {
-        tagCounts.set(tag, (tagCounts.get(tag) ?? 0) + 1);
-    });
-});
-
-const sortedTags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]);
+const sortedTags = buildTagCounts(await getPublishedBlogPosts());
 ---
 
 <BaseLayout title="标签" description="浏览所有文章标签">

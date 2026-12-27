@@ -1,22 +1,16 @@
 ---
-import { getCollection } from 'astro:content';
-import { parseNotes } from '../../utils/notes-parser';
+import { getAllNotes } from '../../utils/content';
+import { fnv1a } from '../../utils/hash';
 import { scatterFor, type PaperSize } from '../../utils/notes-scatter';
 import Header from '../../components/Header.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 
-const notesData = await getCollection('notes');
-
 // 解析所有随想（parseNotes 内部兼容 \r\n / \n 换行和两种书写格式）
-const allNotes = notesData.flatMap((entry) => {
-    const raw = typeof entry.body === 'string' ? entry.body : '';
-    return parseNotes(raw, entry.id).map((note) => ({
-        id: note.id,
-        date: note.publishDate,
-        content: note.rawContent
-    }));
-});
-allNotes.sort((a, b) => b.date.getTime() - a.date.getTime());
+const allNotes = (await getAllNotes()).map((note) => ({
+    id: note.id,
+    date: note.publishDate,
+    content: note.rawContent
+}));
 
 function pad(n: number) {
     return String(n).padStart(2, '0');
@@ -44,12 +38,7 @@ const PALETTE_COUNT = 6;
 
 // 由随想 id 稳定派生纸色：同一条笔记永远同色，加新笔记不影响旧笔记
 function paperColor(id: string): number {
-    let h = 2166136261 >>> 0;
-    for (let i = 0; i < id.length; i++) {
-        h ^= id.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-    }
-    return (h >>> 0) % PALETTE_COUNT;
+    return fnv1a(id) % PALETTE_COUNT;
 }
 ---
 
@@ -61,9 +50,7 @@ function paperColor(id: string): number {
     <main class="py-12 grow sm:py-16">
         <div class="max-w-5xl mx-auto px-4 sm:px-8">
             <div class="mb-10 sm:mb-12">
-                <h1 class="after:bg-primary text-3xl font-bold text-slate-900 dark:text-white sm:text-4xl after:mt-4 after:block after:h-px after:w-16 after:content-['']">
-                    随想
-                </h1>
+                <h1 class="section-underline text-3xl font-bold text-slate-900 dark:text-white sm:text-4xl">随想</h1>
                 <p class="mt-4 text-slate-500 dark:text-slate-400">生活不是我们活过的日子，而是我们记住的日子。</p>
             </div>
 
