@@ -26,18 +26,30 @@ const { title, text, avatar, backgroundImage, socialLinks } = Astro.props;
             <div class="flex flex-col items-center w-full max-w-3xl mx-auto text-center">
                 {avatar?.src && (
                     <div class="p-6 mb-6">
-                        <CustomImage
-                            {...avatar}
-                            class="object-cover w-32 border-2 rounded-full border-primary shadow-avatar aspect-square dark:shadow-[0_0_0_11px_rgba(56,178,200,0.15),0_0_0_22px_rgba(56,178,200,0.1)]"
-                            width={128}
-                            height={128}
-                            widths={[128, 256]}
-                            sizes="128px"
-                            fetchpriority="high"
-                            loading="eager"
-                        />
+                        <a
+                            href="/about"
+                            aria-label="关于我"
+                            class="group inline-block rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                        >
+                            <CustomImage
+                                {...avatar}
+                                class="object-cover w-32 border-2 rounded-full border-primary shadow-avatar aspect-square transition-transform duration-300 group-hover:scale-[1.04] group-focus-visible:scale-[1.04] dark:shadow-[0_0_0_11px_rgba(56,178,200,0.15),0_0_0_22px_rgba(56,178,200,0.1)]"
+                                width={128}
+                                height={128}
+                                widths={[128, 256]}
+                                sizes="128px"
+                                fetchpriority="high"
+                                loading="eager"
+                            />
+                        </a>
                     </div>
                 )}
+                <span class="christmas-badge mb-3 items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50/85 px-3 py-1 text-[11px] font-semibold tracking-wider text-rose-700 dark:border-rose-400/30 dark:bg-rose-500/10 dark:text-rose-300">
+                    <svg class="h-3 w-3 text-emerald-600 dark:text-emerald-400" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                        <path d="M8 1 4.5 6h2L3 11h10L9.5 6h2L8 1Zm-1 10h2v3H7v-3Z" />
+                    </svg>
+                    圣诞快乐 · Merry Christmas
+                </span>
                 {title && <h1 class="text-4xl font-bold text-slate-900 dark:text-white sm:text-5xl">{title}</h1>}
                 {text && <p class:list={['text-slate-700 dark:text-slate-200 sm:text-lg', { 'mt-4': title }]}>{text}</p>}
                 {socialLinks && socialLinks.length > 0 && (
@@ -54,3 +66,31 @@ const { title, text, avatar, backgroundImage, socialLinks } = Astro.props;
         </section>
     </>
 )}
+
+<style>
+    .christmas-badge {
+        display: none;
+    }
+
+    :global(html.is-christmas) .christmas-badge {
+        display: inline-flex;
+        animation: christmas-badge-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes christmas-badge-in {
+        from {
+            opacity: 0;
+            transform: translateY(-6px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :global(html.is-christmas) .christmas-badge {
+            animation: none;
+        }
+    }
+</style>

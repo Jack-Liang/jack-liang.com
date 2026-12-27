@@ -1,0 +1,78 @@
+---
+// 固定参数而非随机数，保证每次渲染一致、不产生 hydration 抖动
+const flakes = [
+    { x: 3, size: 3, delay: 0, duration: 12 },
+    { x: 9, size: 2, delay: 4.5, duration: 14 },
+    { x: 15, size: 4, delay: 1.8, duration: 11 },
+    { x: 22, size: 2, delay: 7.2, duration: 15 },
+    { x: 28, size: 3, delay: 3.1, duration: 13 },
+    { x: 35, size: 2, delay: 9.4, duration: 16 },
+    { x: 41, size: 3, delay: 0.9, duration: 12 },
+    { x: 48, size: 4, delay: 5.6, duration: 14 },
+    { x: 54, size: 2, delay: 2.4, duration: 15 },
+    { x: 61, size: 3, delay: 8.1, duration: 11 },
+    { x: 67, size: 2, delay: 4.0, duration: 13 },
+    { x: 73, size: 3, delay: 10.2, duration: 16 },
+    { x: 79, size: 4, delay: 1.2, duration: 12 },
+    { x: 85, size: 2, delay: 6.7, duration: 14 },
+    { x: 91, size: 3, delay: 3.8, duration: 15 },
+    { x: 96, size: 2, delay: 8.9, duration: 13 }
+];
+---
+
+<div class="christmas-snow pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+    {flakes.map((flake) => (
+        <span class="christmas-flake" style={`--x: ${flake.x}%; --size: ${flake.size}px; --delay: ${flake.delay}s; --duration: ${flake.duration}s;`} />
+    ))}
+</div>
+
+<style>
+    .christmas-snow {
+        display: none;
+    }
+
+    :global(html.is-christmas) .christmas-snow {
+        display: block;
+    }
+
+    .christmas-flake {
+        position: absolute;
+        top: calc(-1 * var(--size));
+        left: var(--x);
+        width: var(--size);
+        height: var(--size);
+        border-radius: 50%;
+        background: rgba(125, 178, 196, 0.65);
+        box-shadow: 0 0 4px rgba(125, 178, 196, 0.4);
+        opacity: 0;
+        animation: snow-fall var(--duration) linear var(--delay) infinite;
+    }
+
+    :global(.dark) .christmas-flake {
+        background: rgba(226, 232, 240, 0.85);
+        box-shadow: 0 0 6px rgba(226, 232, 240, 0.5);
+    }
+
+    @keyframes snow-fall {
+        0% {
+            opacity: 0;
+            transform: translate3d(0, 0, 0);
+        }
+        12% {
+            opacity: 0.8;
+        }
+        85% {
+            opacity: 0.55;
+        }
+        100% {
+            opacity: 0;
+            transform: translate3d(18px, 420px, 0);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :global(html.is-christmas) .christmas-snow {
+            display: none;
+        }
+    }
+</style>

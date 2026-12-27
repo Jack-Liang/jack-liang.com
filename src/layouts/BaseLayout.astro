@@ -17,6 +17,14 @@ const { ...head } = Astro.props;
         <BaseHead {...head} />
         <script is:inline>
             (() => {
+                // 每年圣诞前后（12/22 - 12/28）自动点亮节日元素，无需手动开启或重新部署
+                function applySeason() {
+                    const now = new Date();
+                    const isChristmas = now.getMonth() === 11 && now.getDate() >= 22 && now.getDate() <= 28;
+                    document.documentElement.classList.toggle('is-christmas', isChristmas);
+                }
+                applySeason();
+
                 function applyTheme(isDark) {
                     if (isDark) {
                         document.documentElement.classList.add('dark');
@@ -152,6 +160,7 @@ const { ...head } = Astro.props;
                 });
 
                 document.addEventListener('astro:after-swap', () => {
+                    applySeason();
                     const savedTheme = localStorage.getItem('theme');
                     applyTheme(savedTheme === 'dark');
                 });

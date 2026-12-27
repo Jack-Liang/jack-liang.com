@@ -1,7 +1,9 @@
 ---
 import { getCollection } from 'astro:content';
+import ChristmasSnow from '../components/ChristmasSnow.astro';
 import ContentStatsRow from '../components/ContentStatsRow.astro';
 import FeaturedPostPreview from '../components/FeaturedPostPreview.astro';
+import HangingTag from '../components/HangingTag.astro';
 import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
 import PostPreview from '../components/PostPreview.astro';
@@ -10,15 +12,20 @@ import siteConfig from '../data/site-config';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { sortPostsByDateDesc } from '../utils/post-utils';
 
+const homeLatestPostCount = 6;
 const posts = (await getCollection('blog')).filter(({ data }) => !data.draft).sort(sortPostsByDateDesc);
 const featuredPosts = posts.filter(({ data }) => data.isFeatured);
-const latestPosts = posts.filter(({ data }) => !data.isFeatured).slice(0, 3);
+const latestPosts = posts.filter(({ data }) => !data.isFeatured).slice(0, homeLatestPostCount);
 ---
 
 <BaseLayout description={siteConfig.description}>
     <div class="relative border-b border-slate-100 bg-slate-50 dark:border-slate-700 dark:bg-slate-900" slot="header">
         <Header class="relative" />
-        <Hero {...siteConfig.hero} socialLinks={siteConfig.socialLinks} />
+        <div class="relative">
+            <ChristmasSnow />
+            <Hero {...siteConfig.hero} socialLinks={siteConfig.socialLinks} />
+            <HangingTag />
+        </div>
     </div>
     <main class="py-12 grow sm:py-16">
         <div class="px-4 mb-12 sm:mb-16 sm:px-8">
