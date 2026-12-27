@@ -6,7 +6,7 @@ const { class: className } = Astro.props;
     <div class="flex items-center gap-3">
         <svg
             xmlns="http://www.w3.org/2000/svg"
-            class="w-6 h-6 text-slate-400 shrink-0"
+            class="search-box-icon w-6 h-6 text-slate-400 shrink-0"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -46,12 +46,54 @@ const { class: className } = Astro.props;
         </button>
     </div>
     <div id="search-results" class="mt-6 min-h-20 max-h-96 overflow-y-auto">
-        <div class="text-center text-slate-400 py-8">
-            <span class="text-4xl">🔍</span>
-            <p class="mt-2 text-sm">输入关键词开始搜索</p>
-        </div>
+        <p class="py-8 text-center text-sm text-slate-400">输入关键词开始搜索</p>
+    </div>
+    <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-400 dark:border-slate-700/60">
+        <span>全站文章全文检索</span>
+        <span class="flex items-center gap-1.5">
+            <kbd class="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] dark:border-slate-600 dark:bg-slate-700/60">ESC</kbd>
+            关闭
+        </span>
     </div>
 </div>
+
+<template id="search-empty-template">
+    <div class="px-1 py-2">
+        <div class="flex items-center gap-3">
+            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-slate-700/60">
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    class="w-4 h-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.3-4.3"></path>
+                </svg>
+            </span>
+            <div>
+                <p class="text-sm font-medium text-slate-600 dark:text-slate-300">输入关键词，搜索全站文章</p>
+                <p class="mt-0.5 text-xs text-slate-400">也可以点下面的热门主题，或按 ⌘K 随时唤起</p>
+            </div>
+        </div>
+        <div class="mt-5 flex flex-wrap items-center gap-2">
+            <span class="mr-1 text-xs text-slate-400">热门搜索</span>
+            {['AI', 'ABAP', 'SAP', '开发第一性原理', '职业思考', 'Rough Notation'].map((term) => (
+                <button
+                    type="button"
+                    data-search-term={term}
+                    class="search-chip rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600 transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary dark:border-slate-600/70 dark:bg-slate-700/50 dark:text-slate-300 dark:hover:border-primary-dark/50 dark:hover:bg-primary-dark/10 dark:hover:text-primary-dark"
+                >
+                    {term}
+                </button>
+            ))}
+        </div>
+    </div>
+</template>
 
 <script is:inline>
     (function () {
@@ -80,8 +122,10 @@ const { class: className } = Astro.props;
 
             function renderEmpty() {
                 if (!resultsContainer) return;
-                resultsContainer.innerHTML =
-                    '<div class="text-center text-slate-400 py-8"><span class="text-4xl">🔍</span><p class="mt-2 text-sm">输入关键词开始搜索</p></div>';
+                var template = document.getElementById('search-empty-template');
+                resultsContainer.innerHTML = '';
+                if (template) resultsContainer.appendChild(template.content.cloneNode(true));
+                else resultsContainer.innerHTML = '<p class="py-8 text-center text-sm text-slate-400">输入关键词开始搜索</p>';
             }
 
             function renderLoading() {
@@ -96,15 +140,19 @@ const { class: className } = Astro.props;
             }
 
             async function handleSearch(value) {
+                var box = document.getElementById('search-box');
                 if (!value.trim()) {
+                    box?.classList.remove('is-searching');
                     renderEmpty();
                     return;
                 }
 
+                box?.classList.add('is-searching');
                 renderLoading();
 
                 var pf = await loadPagefind();
                 if (!pf) {
+                    box?.classList.remove('is-searching');
                     renderNoResults();
                     return;
                 }
@@ -117,6 +165,7 @@ const { class: className } = Astro.props;
                     })
                 );
 
+                box?.classList.remove('is-searching');
                 if (data.length === 0) {
                     renderNoResults();
                     return;
@@ -149,6 +198,14 @@ const { class: className } = Astro.props;
                 }, 200);
             });
 
+            resultsContainer.addEventListener('click', function (e) {
+                var chip = e.target.closest('[data-search-term]');
+                if (!chip) return;
+                searchInput.value = chip.getAttribute('data-search-term') || '';
+                searchInput.focus();
+                searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+
             renderEmpty();
         }
 
@@ -156,3 +213,26 @@ const { class: className } = Astro.props;
         document.addEventListener('astro:after-swap', initSearch);
     })();
 </script>
+
+<style>
+    .search-box-icon {
+        transform-origin: center;
+    }
+    .is-searching .search-box-icon {
+        animation: search-scan 0.85s ease-in-out infinite;
+    }
+    @keyframes search-scan {
+        0%,
+        100% {
+            transform: rotate(0deg) scale(1);
+        }
+        50% {
+            transform: rotate(-12deg) scale(1.08);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .is-searching .search-box-icon {
+            animation: none;
+        }
+    }
+</style>

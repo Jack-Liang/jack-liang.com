@@ -150,12 +150,116 @@ body {
     color: var(--color-text-primary);
 }
 
-/* 主题切换的圆形扩散/收拢动画期间，关闭默认的整页交叉淡化，
-   由 JS 对 ::view-transition 伪元素做 clipPath 动画（见 BaseLayout） */
+/* 暗→亮：真实页面立即切亮，由固定深色遮罩缓慢淡出，
+   滚动和翻页都在真实 DOM 上进行，不会有静态快照重影 */
+#theme-light-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    background: #0f172a;
+}
+
+/* 亮→暗的圆形扩散：只在抓取新快照瞬间冻结颜色过渡，让快照直接是最终配色 */
+html.theme-snapshot,
+html.theme-snapshot *,
+html.theme-snapshot *::before,
+html.theme-snapshot *::after {
+    transition: none !important;
+}
 html.theme-transitioning::view-transition-old(root),
 html.theme-transitioning::view-transition-new(root) {
     animation: none;
     mix-blend-mode: normal;
+}
+/* 用 CSS 动画驱动圆形裁切，使其纳入 View Transition 的动画表，
+   过渡会等圆完全展开后再撤掉伪元素，避免最后一帧整屏闪回 */
+@keyframes theme-circle-expand {
+    from {
+        clip-path: circle(0px at var(--theme-x) var(--theme-y));
+    }
+    to {
+        clip-path: circle(var(--theme-radius) at var(--theme-x) var(--theme-y));
+    }
+}
+html.theme-to-dark::view-transition-new(root) {
+    z-index: 1;
+    animation: 0.68s cubic-bezier(0.4, 0, 0.2, 1) both theme-circle-expand;
+}
+html.theme-to-dark::view-transition-old(root) {
+    z-index: 0;
+}
+
+/* 点击瞬间按钮回弹，让「点到了」立刻可见 */
+@keyframes theme-toggle-press {
+    0% {
+        transform: scale(1);
+    }
+    40% {
+        transform: scale(0.88);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+html.theme-transitioning::view-transition-group(theme-toggle) {
+    animation: 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both theme-toggle-press;
+}
+html.theme-transitioning::view-transition-group(theme-toggle-icon),
+html.theme-transitioning::view-transition-old(theme-toggle),
+html.theme-transitioning::view-transition-new(theme-toggle) {
+    animation-duration: 0.48s;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+html.theme-transitioning::view-transition-old(theme-toggle) {
+    animation: 0.48s cubic-bezier(0.4, 0, 0.2, 1) both theme-toggle-fade-out;
+    mix-blend-mode: normal;
+}
+html.theme-transitioning::view-transition-new(theme-toggle) {
+    animation: 0.48s cubic-bezier(0.4, 0, 0.2, 1) both theme-toggle-fade-in;
+    mix-blend-mode: normal;
+}
+@keyframes theme-toggle-fade-out {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+@keyframes theme-toggle-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+html.theme-to-dark::view-transition-old(theme-toggle-icon) {
+    animation: 0.38s cubic-bezier(0.4, 0, 0.2, 1) both theme-icon-out-moon;
+}
+html.theme-to-dark::view-transition-new(theme-toggle-icon) {
+    animation: 0.62s cubic-bezier(0.34, 1.56, 0.64, 1) both theme-icon-in-sun;
+}
+@keyframes theme-icon-out-moon {
+    from {
+        opacity: 1;
+        transform: rotate(0deg) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: rotate(-90deg) scale(0);
+    }
+}
+@keyframes theme-icon-in-sun {
+    from {
+        opacity: 0;
+        transform: rotate(90deg) scale(0);
+    }
+    to {
+        opacity: 1;
+        transform: rotate(0deg) scale(1);
+    }
 }
 
 /* 头部骰子按钮：悬停时晃一晃，呼应“随机” */

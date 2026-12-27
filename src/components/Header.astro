@@ -10,6 +10,15 @@ const primaryNavLinks = siteConfig.primaryNavLinks ?? [];
 // 随机一篇：全站头部入口，链接清单构建时内联
 const randomPostUrls = (await getCollection('blog')).filter(({ data }) => !data.draft).map((post) => `/blog/${post.id}/`);
 
+const dicePips: Record<number, string[]> = {
+    1: ['C'],
+    2: ['TL', 'BR'],
+    3: ['TL', 'C', 'BR'],
+    4: ['TL', 'TR', 'BL', 'BR'],
+    5: ['TL', 'TR', 'C', 'BL', 'BR'],
+    6: ['TL', 'TR', 'ML', 'MR', 'BL', 'BR']
+};
+
 const { class: className, sticky = false } = Astro.props;
 ---
 
@@ -35,61 +44,80 @@ const { class: className, sticky = false } = Astro.props;
                 id="theme-toggle"
                 class="group inline-flex items-center justify-center w-10 h-10 text-slate-600 transition duration-300 rounded-full cursor-pointer bg-white border border-slate-200 hover:bg-slate-100 hover:scale-105 active:scale-95 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700"
                 aria-label="Toggle theme"
+                title="切换主题"
             >
-                <svg
-                    id="sun-icon"
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="w-5 h-5 transition-transform duration-500 group-hover:rotate-90 hidden dark:block"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <circle cx="12" cy="12" r="4"></circle>
-                    <path d="M12 2v2"></path>
-                    <path d="M12 20v2"></path>
-                    <path d="m4.93 4.93 1.41 1.41"></path>
-                    <path d="m17.66 17.66 1.41 1.41"></path>
-                    <path d="M2 12h2"></path>
-                    <path d="M20 12h2"></path>
-                    <path d="m6.34 17.66-1.41 1.41"></path>
-                    <path d="m19.07 4.93-1.41 1.41"></path>
-                </svg>
-                <svg
-                    id="moon-icon"
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="w-5 h-5 transition-transform duration-500 group-hover:-rotate-12 block dark:hidden"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-                </svg>
+                <span class="theme-toggle-icon relative w-5 h-5">
+                    <svg
+                        id="sun-icon"
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="theme-icon-sun absolute inset-0 w-5 h-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2"></path>
+                        <path d="M12 20v2"></path>
+                        <path d="m4.93 4.93 1.41 1.41"></path>
+                        <path d="m17.66 17.66 1.41 1.41"></path>
+                        <path d="M2 12h2"></path>
+                        <path d="M20 12h2"></path>
+                        <path d="m6.34 17.66-1.41 1.41"></path>
+                        <path d="m19.07 4.93-1.41 1.41"></path>
+                    </svg>
+                    <svg
+                        id="moon-icon"
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="theme-icon-moon absolute inset-0 w-5 h-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+                    </svg>
+                </span>
             </button>
             <button
                 id="search-toggle"
-                class="group inline-flex items-center justify-center w-10 h-10 text-slate-600 transition duration-300 rounded-full cursor-pointer bg-white border border-slate-200 hover:bg-slate-100 hover:scale-105 active:scale-95 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white"
+                class="group relative overflow-hidden inline-flex items-center justify-center w-10 h-10 text-slate-600 transition duration-300 rounded-full cursor-pointer bg-white border border-slate-200 hover:bg-slate-100 hover:scale-105 active:scale-95 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white"
                 aria-label="Search"
+                aria-expanded="false"
                 title="搜索 (⌘K)"
             >
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="w-5 h-5 transition-transform duration-300 group-hover:scale-110"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <path d="m21 21-4.3-4.3"></path>
-                </svg>
+                <span class="search-icon-stack relative w-5 h-5">
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="search-icon-magnifier absolute inset-0 w-5 h-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <path d="m21 21-4.3-4.3"></path>
+                    </svg>
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        class="search-icon-close absolute inset-0 w-5 h-5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M18 6 6 18"></path>
+                        <path d="m6 6 12 12"></path>
+                    </svg>
+                </span>
             </button>
             <button
                 id="random-post-toggle"
@@ -98,23 +126,17 @@ const { class: className, sticky = false } = Astro.props;
                 aria-label="随机一篇"
                 title="随机一篇"
             >
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="w-5 h-5 group-hover:animate-[dice-wiggle_0.45s_ease-in-out]"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                >
-                    <rect x="3" y="3" width="18" height="18" rx="4"></rect>
-                    <circle cx="8.2" cy="8.2" r="1.2" fill="currentColor" stroke="none"></circle>
-                    <circle cx="15.8" cy="8.2" r="1.2" fill="currentColor" stroke="none"></circle>
-                    <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"></circle>
-                    <circle cx="8.2" cy="15.8" r="1.2" fill="currentColor" stroke="none"></circle>
-                    <circle cx="15.8" cy="15.8" r="1.2" fill="currentColor" stroke="none"></circle>
-                </svg>
+                <span class="dice-3d" aria-hidden="true">
+                    <span class="dice-cube" data-face="5">
+                        {([1, 6, 3, 4, 5, 2] as const).map((face) => (
+                            <span class={`dice-face dice-face--${face}`}>
+                                {(['TL', 'TR', 'ML', 'MR', 'BL', 'BR', 'C'] as const).map((pos) => (
+                                    <span class={`dice-pip dice-pip--${pos}`} data-visible={dicePips[face].includes(pos) ? 'true' : 'false'} />
+                                ))}
+                            </span>
+                        ))}
+                    </span>
+                </span>
             </button>
             <button
                 class="relative z-20 inline-flex items-center justify-center w-10 h-10 text-white transition duration-300 rounded-full cursor-pointer menu-toggle bg-primary hover:scale-105 active:scale-95 hover:shadow-button dark:bg-[#38b2c8] dark:hover:shadow-[0_0_0_6px_rgba(56,178,200,0.2)]"
@@ -159,18 +181,91 @@ const { class: className, sticky = false } = Astro.props;
 <script>
     import { navigate } from 'astro:transitions/client';
 
+    // 让指定点数转到正面所需的立方体朝向
+    const DICE_ROTATIONS: Record<number, { x: number; y: number }> = {
+        1: { x: 0, y: 0 },
+        2: { x: -90, y: 0 },
+        3: { x: 0, y: -90 },
+        4: { x: 0, y: 90 },
+        5: { x: 90, y: 0 },
+        6: { x: 0, y: 180 }
+    };
+    const DICE_FACE_KEY = 'dice-face';
+    const cubeTransform = (face: number) => {
+        const { x, y } = DICE_ROTATIONS[face] ?? DICE_ROTATIONS[5];
+        return `rotateX(${x}deg) rotateY(${y}deg)`;
+    };
+
+    // 换页后沿用上次掷出的点数，避免新页面又变回默认的 5 点
+    function applyStoredDiceFace() {
+        const cube = document.querySelector<HTMLElement>('#random-post-toggle .dice-cube');
+        if (!cube) return;
+        try {
+            const face = Number(sessionStorage.getItem(DICE_FACE_KEY));
+            const settled = face >= 1 && face <= 6 ? face : 5;
+            cube.style.transform = cubeTransform(settled);
+            cube.dataset.face = String(settled);
+        } catch {
+            // 存储不可用时保持默认点数
+        }
+    }
+    applyStoredDiceFace();
+    document.addEventListener('astro:after-swap', applyStoredDiceFace);
+    document.addEventListener('astro:page-load', applyStoredDiceFace);
+
     // 事件委托绑在 document 上，view transitions 换页后依然有效
     document.addEventListener('click', (e) => {
-        const btn = e.target instanceof Element ? e.target.closest('#random-post-toggle') : null;
-        if (!btn) return;
+        const btn = e.target instanceof Element ? e.target.closest<HTMLElement>('#random-post-toggle') : null;
+        if (!btn || btn.classList.contains('is-rolling')) return;
+        let urls: string[] = [];
         try {
-            const urls = JSON.parse(btn.getAttribute('data-posts') || '[]');
-            if (urls.length > 0) {
-                navigate(urls[Math.floor(Math.random() * urls.length)]);
-            }
+            urls = JSON.parse(btn.getAttribute('data-posts') || '[]');
         } catch {
-            // 清单解析失败时按钮不动作
+            return;
         }
+        if (!urls.length) return;
+
+        const cube = btn.querySelector<HTMLElement>('.dice-cube');
+        if (!cube) return;
+        const finalFace = Math.floor(Math.random() * 6) + 1;
+        const url = urls[Math.floor(Math.random() * urls.length)];
+        try {
+            sessionStorage.setItem(DICE_FACE_KEY, String(finalFace));
+        } catch {
+            // 存储不可用时仅本次翻滚显示点数
+        }
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduceMotion) {
+            cube.style.transform = cubeTransform(finalFace);
+            cube.dataset.face = String(finalFace);
+            navigate(url);
+            return;
+        }
+
+        const start = DICE_ROTATIONS[Number(cube.dataset.face) || 5];
+        const end = DICE_ROTATIONS[finalFace];
+        btn.classList.add('is-rolling');
+        const anim = cube.animate(
+            [
+                { transform: `rotateX(${start.x}deg) rotateY(${start.y}deg) scale(1)`, offset: 0 },
+                { transform: `rotateX(${start.x - 260}deg) rotateY(${start.y + 310}deg) scale(1.08)`, offset: 0.32 },
+                { transform: `rotateX(${end.x - 520}deg) rotateY(${end.y + 610}deg) scale(0.95)`, offset: 0.72 },
+                { transform: `rotateX(${end.x - 720}deg) rotateY(${end.y + 720}deg) scale(1)`, offset: 1 }
+            ],
+            { duration: 900, easing: 'cubic-bezier(0.25, 0.6, 0.35, 1)', fill: 'forwards' }
+        );
+        anim.finished.then(
+            () => {
+                cube.style.transform = cubeTransform(finalFace);
+                cube.dataset.face = String(finalFace);
+                anim.cancel();
+                btn.classList.remove('is-rolling');
+                navigate(url);
+            },
+            () => {
+                btn.classList.remove('is-rolling');
+            }
+        );
     });
 </script>
 
@@ -218,6 +313,262 @@ const { class: className, sticky = false } = Astro.props;
 
 <style>
     @reference "tailwindcss";
+
+    /* 按钮与图标独立参与 view transition，避免被整页圆形裁切瞬间切掉 */
+    #theme-toggle {
+        view-transition-name: theme-toggle;
+    }
+    .theme-toggle-icon {
+        view-transition-name: theme-toggle-icon;
+        transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    #theme-toggle:hover .theme-toggle-icon {
+        transform: rotate(15deg);
+    }
+    /* 3D 六面骰子：悬停轻晃，点击时立方体绕 X/Y 轴立体翻滚 */
+    #random-post-toggle .dice-3d {
+        display: block;
+        width: 17px;
+        height: 17px;
+        perspective: 100px;
+    }
+    #random-post-toggle:not(.is-rolling):hover .dice-3d {
+        animation: dice-wiggle 0.45s ease-in-out;
+    }
+    #random-post-toggle .dice-cube {
+        position: relative;
+        display: block;
+        width: 100%;
+        height: 100%;
+        transform-style: preserve-3d;
+        transform-origin: center;
+    }
+    #random-post-toggle .dice-face {
+        position: absolute;
+        inset: 0;
+        border: 1.25px solid currentColor;
+        border-radius: 2.5px;
+        backface-visibility: hidden;
+    }
+    #random-post-toggle .dice-face--1 {
+        transform: rotateY(0deg) translateZ(8.5px);
+    }
+    #random-post-toggle .dice-face--6 {
+        transform: rotateY(180deg) translateZ(8.5px);
+    }
+    #random-post-toggle .dice-face--3 {
+        transform: rotateY(90deg) translateZ(8.5px);
+    }
+    #random-post-toggle .dice-face--4 {
+        transform: rotateY(-90deg) translateZ(8.5px);
+    }
+    #random-post-toggle .dice-face--5 {
+        transform: rotateX(-90deg) translateZ(8.5px);
+    }
+    #random-post-toggle .dice-face--2 {
+        transform: rotateX(90deg) translateZ(8.5px);
+    }
+    #random-post-toggle .dice-pip {
+        position: absolute;
+        width: 2px;
+        height: 2px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0;
+    }
+    #random-post-toggle .dice-pip[data-visible='true'] {
+        opacity: 1;
+    }
+    #random-post-toggle .dice-pip--TL {
+        top: 15%;
+        left: 15%;
+    }
+    #random-post-toggle .dice-pip--TR {
+        top: 15%;
+        right: 15%;
+    }
+    #random-post-toggle .dice-pip--ML {
+        top: 50%;
+        left: 15%;
+        transform: translateY(-50%);
+    }
+    #random-post-toggle .dice-pip--MR {
+        top: 50%;
+        right: 15%;
+        transform: translateY(-50%);
+    }
+    #random-post-toggle .dice-pip--BL {
+        bottom: 15%;
+        left: 15%;
+    }
+    #random-post-toggle .dice-pip--BR {
+        bottom: 15%;
+        right: 15%;
+    }
+    #random-post-toggle .dice-pip--C {
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #random-post-toggle .dice-3d {
+            animation: none !important;
+        }
+    }
+
+    /* 搜索按钮：悬停扫光 + 打开时放大镜平滑切换为关闭叉号 */
+    #search-toggle .search-icon-magnifier,
+    #search-toggle .search-icon-close {
+        transition:
+            transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
+            opacity 0.25s ease;
+    }
+    #search-toggle .search-icon-magnifier {
+        transform: rotate(0deg) scale(1);
+        opacity: 1;
+    }
+    #search-toggle .search-icon-close {
+        transform: rotate(-90deg) scale(0);
+        opacity: 0;
+    }
+    #search-toggle:not(.is-active):hover .search-icon-magnifier {
+        transform: rotate(-12deg) scale(1.08);
+    }
+    #search-toggle.is-active .search-icon-magnifier {
+        transform: rotate(90deg) scale(0);
+        opacity: 0;
+    }
+    #search-toggle.is-active .search-icon-close {
+        transform: rotate(0deg) scale(1);
+        opacity: 1;
+    }
+    #search-toggle.is-active:hover .search-icon-close {
+        transform: rotate(90deg) scale(1.08);
+    }
+    #search-toggle.is-active {
+        border-color: var(--color-primary);
+        box-shadow: 0 0 0 3px --alpha(var(--color-primary) / 18%);
+    }
+    #search-toggle::after {
+        content: '';
+        position: absolute;
+        inset: -40%;
+        background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
+        transform: translateX(-120%);
+        pointer-events: none;
+    }
+    #search-toggle:hover::after {
+        animation: search-sheen 0.65s ease-out;
+    }
+    @keyframes search-sheen {
+        to {
+            transform: translateX(120%);
+        }
+    }
+
+    /* 搜索弹层柔和进出 */
+    #search-modal.is-open #search-backdrop {
+        animation: search-backdrop-in 0.22s ease-out both;
+    }
+    #search-modal.is-open .search-container {
+        animation: search-panel-in 0.32s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+    }
+    #search-modal.is-closing #search-backdrop {
+        animation: search-backdrop-out 0.18s ease-in both;
+    }
+    #search-modal.is-closing .search-container {
+        animation: search-panel-out 0.18s ease-in both;
+    }
+    @keyframes search-backdrop-in {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+    @keyframes search-backdrop-out {
+        from {
+            opacity: 1;
+        }
+        to {
+            opacity: 0;
+        }
+    }
+    @keyframes search-panel-in {
+        from {
+            opacity: 0;
+            transform: translateY(-10px) scale(0.94);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+    @keyframes search-panel-out {
+        from {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        to {
+            opacity: 0;
+            transform: translateY(-6px) scale(0.96);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #search-toggle:hover::after,
+        #search-modal.is-open #search-backdrop,
+        #search-modal.is-open .search-container,
+        #search-modal.is-closing #search-backdrop,
+        #search-modal.is-closing .search-container {
+            animation: none;
+        }
+    }
+
+    /* 暗→亮用真实 DOM 渐亮，按钮直接做一次回弹作为即时反馈 */
+    #theme-toggle.is-pressing {
+        animation: theme-toggle-press 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    @keyframes theme-toggle-press {
+        0% {
+            transform: scale(1);
+        }
+        40% {
+            transform: scale(0.88);
+        }
+        100% {
+            transform: scale(1);
+        }
+    }
+    .theme-icon-sun,
+    .theme-icon-moon {
+        transition:
+            transform 0.48s cubic-bezier(0.34, 1.56, 0.64, 1),
+            opacity 0.3s ease;
+    }
+    .theme-icon-sun {
+        transform: rotate(90deg) scale(0);
+        opacity: 0;
+    }
+    .theme-icon-moon {
+        transform: rotate(0deg) scale(1);
+        opacity: 1;
+    }
+    :global(.dark) .theme-icon-sun {
+        transform: rotate(0deg) scale(1);
+        opacity: 1;
+    }
+    :global(.dark) .theme-icon-moon {
+        transform: rotate(-90deg) scale(0);
+        opacity: 0;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .theme-toggle-icon,
+        .theme-icon-sun,
+        .theme-icon-moon {
+            transition: none;
+        }
+    }
 
     .site-header.is-sticky {
         transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);

@@ -37,44 +37,68 @@ const { ...head } = Astro.props;
                     }
                 }
 
+                let searchCloseTimer = 0;
+
                 function closeSearch() {
                     const searchModal = document.getElementById('search-modal');
-                    const searchContainer = document.getElementById('search-container');
-                    searchModal?.classList.add('hidden');
-                    searchModal?.setAttribute('aria-hidden', 'true');
-                    if (searchContainer) {
-                        searchContainer.style.maxHeight = '';
-                        searchContainer.style.overflowY = '';
-                    }
-                    const input = document.getElementById('search-input');
-                    if (input) input.value = '';
-                    const results = document.getElementById('search-results');
-                    if (results) {
-                        results.innerHTML = `
-                            <div class="text-center text-slate-400 py-8">
-                                <span class="text-4xl">🔍</span>
-                                <p class="mt-2 text-sm">输入关键词开始搜索</p>
-                            </div>
-                        `;
-                    }
+                    const searchToggle = document.getElementById('search-toggle');
+                    if (!searchModal || searchModal.classList.contains('hidden')) return;
+                    window.clearTimeout(searchCloseTimer);
+                    searchModal.classList.remove('is-open');
+                    searchModal.classList.add('is-closing');
+                    searchModal.setAttribute('aria-hidden', 'true');
+                    searchToggle?.classList.remove('is-active');
+                    searchToggle?.setAttribute('aria-expanded', 'false');
+                    searchCloseTimer = window.setTimeout(() => {
+                        searchModal.classList.add('hidden');
+                        searchModal.classList.remove('is-closing');
+                        const searchContainer = document.getElementById('search-container');
+                        if (searchContainer) {
+                            searchContainer.style.maxHeight = '';
+                            searchContainer.style.overflowY = '';
+                        }
+                        const input = document.getElementById('search-input');
+                        if (input) input.value = '';
+                        const results = document.getElementById('search-results');
+                        const emptyTemplate = document.getElementById('search-empty-template');
+                        if (results && emptyTemplate instanceof HTMLTemplateElement) {
+                            results.innerHTML = '';
+                            results.appendChild(emptyTemplate.content.cloneNode(true));
+                        }
+                    }, 180);
                 }
 
                 function openSearch() {
                     const searchModal = document.getElementById('search-modal');
                     const searchInput = document.getElementById('search-input');
-                    searchModal?.classList.remove('hidden');
-                    searchModal?.setAttribute('aria-hidden', 'false');
+                    const searchToggle = document.getElementById('search-toggle');
+                    if (!searchModal || !searchModal.classList.contains('hidden')) return;
+                    window.clearTimeout(searchCloseTimer);
+                    searchModal.classList.remove('hidden', 'is-closing');
+                    searchModal.classList.add('is-open');
+                    searchModal.setAttribute('aria-hidden', 'false');
+                    searchToggle?.classList.add('is-active');
+                    searchToggle?.setAttribute('aria-expanded', 'true');
                     setTimeout(() => searchInput?.focus(), 100);
                     document.querySelector('.menu')?.classList.remove('is-visible');
                 }
 
+                const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
                 const storedTheme = typeof localStorage !== 'undefined' && localStorage.getItem('theme');
-                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                const shouldDark = storedTheme ? storedTheme === 'dark' : prefersDark;
+                const shouldDark = storedTheme ? storedTheme === 'dark' : darkQuery.matches;
                 applyTheme(shouldDark);
+                let themeTransitioning = false;
+
+                // 清掉仍在进行的暗→亮遮罩，避免连续点击时叠加
+                function clearLightVeil() {
+                    const veil = document.getElementById('theme-light-veil');
+                    if (!veil) return;
+                    veil.getAnimations().forEach((anim) => anim.cancel());
+                    veil.remove();
+                }
 
                 // 用户未手动选择过主题时，跟随系统深浅模式实时切换
-                window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+                darkQuery.addEventListener('change', (e) => {
                     if (!localStorage.getItem('theme')) {
                         applyTheme(e.matches);
                     }
@@ -85,36 +109,66 @@ const { ...head } = Astro.props;
 
                     if (target.closest && target.closest('#theme-toggle')) {
                         const toggleBtn = target.closest('#theme-toggle');
-                        const isDark = document.documentElement.classList.toggle('dark');
+                        if (themeTransitioning) return;
+                        clearLightVeil();
+                        const isDark = !document.documentElement.classList.contains('dark');
                         localStorage.setItem('theme', isDark ? 'dark' : 'light');
-                        document.dispatchEvent(new CustomEvent('theme-change', { detail: { isDark } }));
 
-                        // 从点击处扩散/收拢的主题切换动画（不支持的浏览器或减少动态偏好时直接切换）
+                        const commitTheme = () => {
+                            applyTheme(isDark);
+                            document.dispatchEvent(new CustomEvent('theme-change', { detail: { isDark } }));
+                        };
+
                         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                        if (document.startViewTransition && !reduceMotion) {
-                            const rect = toggleBtn.getBoundingClientRect();
-                            const x = e.clientX || rect.left + rect.width / 2;
-                            const y = e.clientY || rect.top + rect.height / 2;
-                            const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-                            const transition = document.startViewTransition(() => applyTheme(isDark));
-                            document.documentElement.classList.add('theme-transitioning');
-                            transition.ready.then(() => {
-                                // 进入深色：新画面从按钮扩散开；回到浅色：旧画面向按钮收拢
-                                const expanding = isDark;
-                                document.documentElement.animate(
-                                    {
-                                        clipPath: expanding
-                                            ? [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`]
-                                            : [`circle(${radius}px at ${x}px ${y}px)`, `circle(0px at ${x}px ${y}px)`]
-                                    },
-                                    {
-                                        duration: 450,
-                                        easing: 'ease-in-out',
-                                        pseudoElement: expanding ? '::view-transition-new(root)' : '::view-transition-old(root)'
-                                    }
-                                );
+
+                        // 暗→亮：真实页面立即变亮并加一层深色遮罩缓慢淡出，滚动/翻页无快照重影
+                        if (!isDark && !reduceMotion) {
+                            commitTheme();
+                            toggleBtn.classList.remove('is-pressing');
+                            void toggleBtn.offsetWidth;
+                            toggleBtn.classList.add('is-pressing');
+                            const veil = document.createElement('div');
+                            veil.id = 'theme-light-veil';
+                            veil.setAttribute('aria-hidden', 'true');
+                            document.documentElement.appendChild(veil);
+                            const anim = veil.animate([{ opacity: 1 }, { opacity: 0 }], {
+                                duration: 10000,
+                                easing: 'cubic-bezier(0.2, 0.5, 0.4, 1)',
+                                fill: 'forwards'
                             });
-                            transition.finished.finally(() => document.documentElement.classList.remove('theme-transitioning'));
+                            anim.finished.then(
+                                () => veil.remove(),
+                                () => {}
+                            );
+                            return;
+                        }
+
+                        // 亮→暗：0.68s 圆形扩散；不支持 View Transitions 或减少动态偏好时直接切换
+                        if (document.startViewTransition && !reduceMotion) {
+                            themeTransitioning = true;
+                            const root = document.documentElement;
+                            const rect = toggleBtn.getBoundingClientRect();
+                            const x = rect.left + rect.width / 2;
+                            const y = rect.top + rect.height / 2;
+                            const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+
+                            // 切换前先写好圆心/半径并标记方向，圆形由 CSS 动画驱动（见 global.css）
+                            root.style.setProperty('--theme-x', `${x}px`);
+                            root.style.setProperty('--theme-y', `${y}px`);
+                            root.style.setProperty('--theme-radius', `${radius}px`);
+                            root.classList.add('theme-transitioning', 'theme-snapshot', 'theme-to-dark');
+                            const transition = document.startViewTransition(commitTheme);
+                            const releaseSnapshot = () => root.classList.remove('theme-snapshot');
+                            transition.ready.then(releaseSnapshot, releaseSnapshot);
+                            transition.finished.finally(() => {
+                                root.classList.remove('theme-transitioning', 'theme-to-dark');
+                                root.style.removeProperty('--theme-x');
+                                root.style.removeProperty('--theme-y');
+                                root.style.removeProperty('--theme-radius');
+                                themeTransitioning = false;
+                            });
+                        } else {
+                            commitTheme();
                         }
                         return;
                     }
@@ -132,7 +186,9 @@ const { ...head } = Astro.props;
                     }
 
                     if (target.closest && target.closest('#search-toggle')) {
-                        openSearch();
+                        const searchModal = document.getElementById('search-modal');
+                        if (searchModal && !searchModal.classList.contains('hidden')) closeSearch();
+                        else openSearch();
                         return;
                     }
 
@@ -162,7 +218,14 @@ const { ...head } = Astro.props;
                 document.addEventListener('astro:after-swap', () => {
                     applySeason();
                     const savedTheme = localStorage.getItem('theme');
-                    applyTheme(savedTheme === 'dark');
+                    applyTheme(savedTheme ? savedTheme === 'dark' : darkQuery.matches);
+                    window.clearTimeout(searchCloseTimer);
+                    const searchModal = document.getElementById('search-modal');
+                    searchModal?.classList.remove('is-open', 'is-closing');
+                    searchModal?.classList.add('hidden');
+                    searchModal?.setAttribute('aria-hidden', 'true');
+                    document.getElementById('search-toggle')?.classList.remove('is-active');
+                    document.getElementById('search-toggle')?.setAttribute('aria-expanded', 'false');
                 });
             })();
         </script>
