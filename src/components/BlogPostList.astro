@@ -83,7 +83,15 @@ const ballColors = ['#e5b620', '#3b7cc4', '#d4584f', '#8b6bb5', '#df8b45', '#3f9
 </div>
 
 {pageCount > 1 && (
-    <nav aria-label="Pagination" class="max-w-3xl pt-12 mx-auto my-12 border-t border-slate-200 sm:my-16 sm:pt-16">
+    <nav
+        aria-label="Pagination"
+        data-jump-pagination
+        data-page-count={pageCount}
+        data-base-url={baseUrl}
+        data-current-page={currentPage}
+        data-ball-colors={JSON.stringify(ballColors)}
+        class="max-w-3xl pt-12 mx-auto my-12 border-t border-slate-200 sm:my-16 sm:pt-16"
+    >
         <div class="relative flex flex-wrap items-center justify-center gap-2 px-14">
             {prevUrl ? (
                 <a
@@ -104,9 +112,15 @@ const ballColors = ['#e5b620', '#3b7cc4', '#d4584f', '#8b6bb5', '#df8b45', '#3f9
             <div class="flex flex-wrap items-center justify-center gap-2.5">
                 {pages.map((item) =>
                     item === 'ellipsis' ? (
-                        <span aria-hidden="true" class="inline-flex h-9 w-6 items-center justify-center text-base text-slate-400 dark:text-slate-400">
+                        <button
+                            type="button"
+                            data-jump-toggle
+                            aria-label="输入页码跳转"
+                            title="输入球号跳页"
+                            class="jump-ellipsis inline-flex h-9 w-6 items-center justify-center text-base text-slate-400 dark:text-slate-400"
+                        >
                             …
-                        </span>
+                        </button>
                     ) : item === currentPage ? (
                         <span aria-current="page" class="billiard-ball is-current" style={`--ball-color: ${ballColors[(item - 1) % ballColors.length]}`}>
                             <span>{item}</span>
@@ -139,6 +153,34 @@ const ballColors = ['#e5b620', '#3b7cc4', '#d4584f', '#8b6bb5', '#df8b45', '#3f9
                     <Icon icon="arrow-right" class="w-5 h-5 fill-current" />
                 </span>
             )}
+        </div>
+        <!-- 击球跳页：点省略号或下面的按钮，输入球号直达对应页 -->
+        <div class="mt-5 flex flex-col items-center gap-2">
+            <button type="button" data-jump-toggle class="jump-toggle" aria-label="输入页码跳转">
+                <span class="jump-toggle-ball" aria-hidden="true"></span>
+                输入球号跳页
+            </button>
+            <form data-jump-form class="jump-form hidden" autocomplete="off">
+                <span data-jump-preview class="billiard-ball jump-preview" aria-hidden="true">
+                    <span>?</span>
+                </span>
+                <input
+                    data-jump-input
+                    type="text"
+                    inputmode="numeric"
+                    maxlength="3"
+                    placeholder={`1–${pageCount}`}
+                    aria-label={`输入 1 到 ${pageCount} 之间的页码`}
+                    class="jump-input"
+                />
+                <button type="submit" class="jump-submit">
+                    击球 →
+                </button>
+                <button type="button" data-jump-cancel class="jump-cancel" aria-label="收起跳页">
+                    ×
+                </button>
+            </form>
+            <p data-jump-hint class="jump-hint" role="status" aria-live="polite" hidden></p>
         </div>
     </nav>
 )}
@@ -196,9 +238,321 @@ const ballColors = ['#e5b620', '#3b7cc4', '#d4584f', '#8b6bb5', '#df8b45', '#3f9
     :global(.dark) .billiard-ball {
         filter: brightness(0.9);
     }
+
+    /* 跳页交互：省略号可点，展开输入球号 + 实时台球预览 */
+    .jump-ellipsis {
+        transition:
+            color 0.2s,
+            transform 0.2s;
+    }
+    .jump-ellipsis:hover {
+        color: var(--color-primary);
+        transform: scale(1.25);
+    }
+    :global(.dark) .jump-ellipsis:hover {
+        color: var(--color-primary-dark);
+    }
+    .jump-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.3rem 0.85rem;
+        border: 1px dashed #cbd5e1;
+        border-radius: 9999px;
+        font-size: 0.78rem;
+        color: #64748b;
+        transition:
+            border-color 0.2s,
+            color 0.2s,
+            transform 0.2s;
+    }
+    .jump-toggle:hover {
+        border-color: var(--color-primary);
+        color: var(--color-primary);
+        transform: translateY(-1px);
+    }
+    .jump-toggle.hidden {
+        display: none;
+    }
+    :global(.dark) .jump-toggle {
+        border-color: #334155;
+        color: #94a3b8;
+    }
+    :global(.dark) .jump-toggle:hover {
+        border-color: var(--color-primary-dark);
+        color: var(--color-primary-dark);
+    }
+    .jump-toggle-ball {
+        width: 0.75rem;
+        height: 0.75rem;
+        border-radius: 9999px;
+        background: radial-gradient(circle at 32% 26%, #525b6c, #2b3440 65%);
+        box-shadow:
+            inset -1px -1px 2px rgba(0, 0, 0, 0.4),
+            0 1px 2px rgba(15, 23, 42, 0.3);
+    }
+    .jump-form {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.35rem 0.45rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 9999px;
+        background: #ffffff;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+    .jump-form.hidden {
+        display: none;
+    }
+    :global(.dark) .jump-form {
+        border-color: #334155;
+        background: #1e293b;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    }
+    .jump-form.is-shaking {
+        animation: jump-shake 0.32s ease;
+    }
+    .jump-preview {
+        --ball-color: #94a3b8;
+        width: 1.5rem;
+        height: 1.5rem;
+        flex: none;
+    }
+    .jump-preview::before {
+        inset: 0.28rem;
+    }
+    .jump-preview span {
+        font-size: 0.52rem;
+    }
+    .jump-preview.is-shooting {
+        animation: ball-shoot 0.36s cubic-bezier(0.3, 0.7, 0.4, 1) forwards;
+    }
+    .jump-input {
+        width: 3.5rem;
+        border: none;
+        outline: none;
+        background: transparent;
+        text-align: center;
+        font-size: 0.85rem;
+        font-weight: 600;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        color: #1e293b;
+    }
+    .jump-input::placeholder {
+        color: #94a3b8;
+    }
+    :global(.dark) .jump-input {
+        color: #e2e8f0;
+    }
+    .jump-submit {
+        padding: 0.3rem 0.7rem;
+        border-radius: 9999px;
+        background: var(--color-primary);
+        color: #ffffff;
+        font-size: 0.75rem;
+        font-weight: 600;
+        transition:
+            filter 0.2s,
+            transform 0.2s;
+    }
+    .jump-submit:hover {
+        filter: brightness(1.08);
+        transform: translateX(1px);
+    }
+    :global(.dark) .jump-submit {
+        background: var(--color-primary-dark);
+        color: #0f172a;
+    }
+    .jump-cancel {
+        width: 1.5rem;
+        height: 1.5rem;
+        border-radius: 9999px;
+        font-size: 1rem;
+        line-height: 1;
+        color: #94a3b8;
+    }
+    .jump-cancel:hover {
+        color: #475569;
+    }
+    :global(.dark) .jump-cancel:hover {
+        color: #cbd5e1;
+    }
+    .jump-hint {
+        font-size: 0.75rem;
+        color: #e11d48;
+    }
+    @keyframes ball-shoot {
+        0% {
+            transform: translateX(0) scale(1);
+            opacity: 1;
+        }
+        45% {
+            transform: translateX(0.6rem) scale(1.12);
+            opacity: 1;
+        }
+        100% {
+            transform: translateX(1.8rem) scale(0.75);
+            opacity: 0.25;
+        }
+    }
+    @keyframes jump-shake {
+        0%,
+        100% {
+            transform: translateX(0);
+        }
+        25% {
+            transform: translateX(-4px);
+        }
+        75% {
+            transform: translateX(4px);
+        }
+    }
     @media (prefers-reduced-motion: reduce) {
-        a.billiard-ball:hover {
+        a.billiard-ball:hover,
+        .jump-preview.is-shooting,
+        .jump-form.is-shaking {
+            animation: none;
             transform: none;
         }
     }
 </style>
+
+<script>
+    import { navigate } from 'astro:transitions/client';
+
+    type JumpContext = {
+        nav: HTMLElement;
+        toggle: HTMLButtonElement | null;
+        form: HTMLFormElement | null;
+        input: HTMLInputElement | null;
+        preview: HTMLElement | null;
+        hint: HTMLElement | null;
+        pageCount: number;
+        baseUrl: string;
+        currentPage: number;
+        colors: string[];
+    };
+
+    let shootTimer: number | undefined;
+
+    function getJumpContext(el: Element): JumpContext | null {
+        const nav = el.closest<HTMLElement>('[data-jump-pagination]');
+        if (!nav) return null;
+        return {
+            nav,
+            toggle: nav.querySelector<HTMLButtonElement>('.jump-toggle'),
+            form: nav.querySelector<HTMLFormElement>('[data-jump-form]'),
+            input: nav.querySelector<HTMLInputElement>('[data-jump-input]'),
+            preview: nav.querySelector<HTMLElement>('[data-jump-preview]'),
+            hint: nav.querySelector<HTMLElement>('[data-jump-hint]'),
+            pageCount: Number(nav.dataset.pageCount),
+            baseUrl: nav.dataset.baseUrl || '/blog/',
+            currentPage: Number(nav.dataset.currentPage),
+            colors: JSON.parse(nav.dataset.ballColors || '[]') as string[]
+        };
+    }
+
+    function setHint(ctx: JumpContext, text: string) {
+        if (!ctx.hint) return;
+        ctx.hint.textContent = text;
+        ctx.hint.hidden = !text;
+    }
+
+    function updatePreview(ctx: JumpContext, page: number | null) {
+        if (!ctx.preview) return;
+        const label = ctx.preview.querySelector('span');
+        const valid = page !== null && page >= 1 && page <= ctx.pageCount;
+        if (label) label.textContent = page !== null ? String(page) : '?';
+        const color = valid && page !== null ? ctx.colors[(page - 1) % ctx.colors.length] : '#94a3b8';
+        ctx.preview.style.setProperty('--ball-color', color);
+    }
+
+    function openJump(ctx: JumpContext) {
+        ctx.form?.classList.remove('hidden');
+        ctx.toggle?.classList.add('hidden');
+        ctx.input?.focus();
+    }
+
+    function closeJump(ctx: JumpContext) {
+        ctx.form?.classList.add('hidden');
+        ctx.toggle?.classList.remove('hidden');
+        if (ctx.input) ctx.input.value = '';
+        updatePreview(ctx, null);
+        setHint(ctx, '');
+    }
+
+    function shake(ctx: JumpContext) {
+        if (!ctx.form) return;
+        ctx.form.classList.remove('is-shaking');
+        void ctx.form.offsetWidth;
+        ctx.form.classList.add('is-shaking');
+    }
+
+    function submitJump(ctx: JumpContext) {
+        const raw = (ctx.input?.value ?? '').trim();
+        const page = Number(raw);
+        if (!/^\d+$/.test(raw) || page < 1 || page > ctx.pageCount) {
+            setHint(ctx, `请输入 1–${ctx.pageCount} 之间的球号`);
+            shake(ctx);
+            return;
+        }
+        if (page === ctx.currentPage) {
+            setHint(ctx, `已经在第 ${page} 页啦`);
+            shake(ctx);
+            return;
+        }
+        setHint(ctx, '');
+        ctx.preview?.classList.add('is-shooting');
+        const url = page === 1 ? ctx.baseUrl : `${ctx.baseUrl}${page}/`;
+        window.clearTimeout(shootTimer);
+        shootTimer = window.setTimeout(() => navigate(url), 360);
+    }
+
+    document.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement;
+        const opener = target.closest<HTMLElement>('[data-jump-toggle]');
+        if (opener) {
+            const ctx = getJumpContext(opener);
+            if (ctx) openJump(ctx);
+            return;
+        }
+        const cancel = target.closest<HTMLElement>('[data-jump-cancel]');
+        if (cancel) {
+            const ctx = getJumpContext(cancel);
+            if (ctx) closeJump(ctx);
+            return;
+        }
+        document.querySelectorAll<HTMLFormElement>('[data-jump-form]:not(.hidden)').forEach((form) => {
+            if (!form.contains(target)) {
+                const ctx = getJumpContext(form);
+                if (ctx) closeJump(ctx);
+            }
+        });
+    });
+
+    document.addEventListener('submit', (e) => {
+        const form = (e.target as HTMLElement).closest<HTMLFormElement>('[data-jump-form]');
+        if (!form) return;
+        e.preventDefault();
+        const ctx = getJumpContext(form);
+        if (ctx) submitJump(ctx);
+    });
+
+    document.addEventListener('input', (e) => {
+        const input = (e.target as HTMLElement).closest<HTMLInputElement>('[data-jump-input]');
+        if (!input) return;
+        const ctx = getJumpContext(input);
+        if (!ctx) return;
+        const raw = input.value.trim();
+        updatePreview(ctx, /^\d+$/.test(raw) ? Number(raw) : null);
+        setHint(ctx, '');
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const input = (e.target as HTMLElement).closest<HTMLInputElement>('[data-jump-input]');
+        if (!input) return;
+        const ctx = getJumpContext(input);
+        if (ctx) closeJump(ctx);
+    });
+</script>
