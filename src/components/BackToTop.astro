@@ -17,7 +17,10 @@
     function toggleBackToTop() {
         const btn = document.getElementById('back-to-top');
         if (!btn) return;
-        const show = window.scrollY > 480;
+        const footer = document.querySelector('footer');
+        const rect = footer?.getBoundingClientRect();
+        const footerVisible = !!rect && rect.top < window.innerHeight && rect.bottom > 0;
+        const show = window.scrollY > 480 && !footerVisible;
         btn.classList.toggle('opacity-0', !show);
         btn.classList.toggle('invisible', !show);
         btn.classList.toggle('translate-y-3', !show);

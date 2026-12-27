@@ -10,6 +10,11 @@ const photos = (await getCollection('photography', ({ data }) => !data.draft)).s
 
 // 读取每张照片的原始宽高比，供 justified（等高行、宽度自适应）布局使用。
 const metas = await Promise.all(photos.map((photo) => getPhotoMeta(typeof photo.data.image.src === 'string' ? photo.data.image.src : null)));
+
+const locationCount = new Set(photos.map((photo) => photo.data.location).filter(Boolean)).size;
+const years = photos.map((photo) => photo.data.publishDate.getFullYear());
+const yearSpan =
+    years.length > 0 ? (Math.min(...years) === Math.max(...years) ? `${Math.min(...years)}` : `${Math.min(...years)} — ${Math.max(...years)}`) : '';
 ---
 
 <BaseLayout title="拾光 | Jack Liang" description="Jack Liang 的拾光专栏：拾起光影，也拾起被留住的时间。">
@@ -24,6 +29,15 @@ const metas = await Promise.all(photos.map((photo) => getPhotoMeta(typeof photo.
                     拾光
                 </h1>
                 <p class="mt-4 text-slate-500 dark:text-slate-400">把光影一张张拾起来。这里放着我这些年拍下的照片，和它们背后的故事。</p>
+                {photos.length > 0 && (
+                    <div class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 dark:text-slate-500">
+                        <span>共 {photos.length} 张照片</span>
+                        {locationCount > 0 && <span aria-hidden="true">·</span>}
+                        {locationCount > 0 && <span>走过 {locationCount} 个地方</span>}
+                        {yearSpan && <span aria-hidden="true">·</span>}
+                        {yearSpan && <span>{yearSpan}</span>}
+                    </div>
+                )}
             </div>
 
             <div class="max-w-6xl mx-auto">
@@ -38,12 +52,12 @@ const metas = await Promise.all(photos.map((photo) => getPhotoMeta(typeof photo.
                                 <a
                                     href={`/shiguang/${photo.id}/`}
                                     data-ar={aspectRatio}
-                                    class="group block overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800 transition-shadow hover:shadow-lg"
+                                    class="photo-card group block overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-800 transition-shadow hover:shadow-lg"
                                 >
                                     <div class="photo-img-wrap relative overflow-hidden">
                                         <CustomImage
                                             {...photo.data.image}
-                                            class="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
+                                            class="photo-img h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-[1.03]"
                                             widths={[400, 640, 900]}
                                             sizes="(max-width: 639px) 100vw, (min-width: 1024px) 45vw, 70vw"
                                             loading="lazy"
@@ -57,6 +71,9 @@ const metas = await Promise.all(photos.map((photo) => getPhotoMeta(typeof photo.
                                                 </div>
                                             </>
                                         )}
+                                        <span class="photo-hint pointer-events-none absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[11px] font-medium text-white opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
+                                            查看故事 ↗
+                                        </span>
                                     </div>
                                     <div class="flex items-center justify-between gap-3 px-4 py-3">
                                         <h2 class="truncate text-sm font-medium text-slate-700 dark:text-slate-200">{photo.data.title}</h2>
@@ -202,6 +219,112 @@ const metas = await Promise.all(photos.map((photo) => getPhotoMeta(typeof photo.
                 } else {
                     window.addEventListener('resize', relayout);
                 }
+            })();
+        </script>
+
+        <style>
+            .photo-img-wrap {
+                background: linear-gradient(110deg, #e2e8f0 8%, #f1f5f9 18%, #e2e8f0 33%);
+                background-size: 200% 100%;
+                animation: photo-shimmer 1.5s linear infinite;
+            }
+            :global(.dark) .photo-img-wrap {
+                background: linear-gradient(110deg, #1e293b 8%, #334155 18%, #1e293b 33%);
+                background-size: 200% 100%;
+            }
+            .photo-img {
+                opacity: 0;
+                transition: opacity 0.45s ease;
+            }
+            .photo-img-wrap.is-loaded {
+                animation: none;
+                background: transparent;
+            }
+            .photo-img-wrap.is-loaded .photo-img {
+                opacity: 1;
+            }
+            .photo-img-wrap.is-error::after {
+                content: '照片暂时无法加载';
+                position: absolute;
+                inset: 0;
+                display: grid;
+                place-items: center;
+                font-size: 0.75rem;
+                color: #94a3b8;
+            }
+            @keyframes photo-shimmer {
+                to {
+                    background-position-x: -200%;
+                }
+            }
+            .photo-card.reveal-pending {
+                opacity: 0;
+                transform: translateY(14px);
+                transition:
+                    opacity 0.55s ease,
+                    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            .photo-card.reveal-pending.is-revealed {
+                opacity: 1;
+                transform: none;
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .photo-img-wrap,
+                .photo-card.reveal-pending {
+                    animation: none;
+                    transition: none;
+                    opacity: 1;
+                    transform: none;
+                }
+            }
+        </style>
+
+        <script is:inline>
+            (function () {
+                var wraps = document.querySelectorAll('.photo-img-wrap');
+                wraps.forEach(function (wrap) {
+                    var img = wrap.querySelector('img');
+                    if (!img) return;
+                    if (img.complete) {
+                        wrap.classList.add(img.naturalWidth > 0 ? 'is-loaded' : 'is-error');
+                    } else {
+                        img.addEventListener(
+                            'load',
+                            function () {
+                                wrap.classList.add('is-loaded');
+                            },
+                            { once: true }
+                        );
+                        img.addEventListener(
+                            'error',
+                            function () {
+                                wrap.classList.add('is-error');
+                            },
+                            { once: true }
+                        );
+                    }
+                });
+
+                var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (reduceMotion || !('IntersectionObserver' in window)) return;
+                var cards = document.querySelectorAll('.photo-card');
+                cards.forEach(function (card) {
+                    card.classList.add('reveal-pending');
+                });
+                var io = new IntersectionObserver(
+                    function (entries) {
+                        entries.forEach(function (entry) {
+                            if (entry.isIntersecting) {
+                                entry.target.classList.add('is-revealed');
+                                io.unobserve(entry.target);
+                            }
+                        });
+                    },
+                    { rootMargin: '0px 0px -24px 0px', threshold: 0.04 }
+                );
+                cards.forEach(function (card) {
+                    io.observe(card);
+                });
             })();
         </script>
     </main>

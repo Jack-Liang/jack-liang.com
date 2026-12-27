@@ -5,7 +5,9 @@ import AgentEntryCard from './AgentEntryCard.astro';
 import logoSvg from '../assets/images/logo.svg?raw';
 
 const socialLinks = siteConfig.socialLinks ?? [];
-const secondaryNavLinks = siteConfig.secondaryNavLinks ?? [];
+// 页脚右下方只保留辅助链接（服务条款、和我联系），不再重复头部已有的作品/关于我
+const primaryHrefs = new Set((siteConfig.primaryNavLinks ?? []).map((link) => link.href));
+const secondaryNavLinks = (siteConfig.secondaryNavLinks ?? []).filter((link) => !primaryHrefs.has(link.href) || link.href === '/contact');
 const currentYear = new Date().getFullYear();
 // /for-agent 页面本身不再展示入口卡片，避免页脚链接指向当前页
 const isForAgentPage = Astro.url.pathname.replace(/\/+$/, '') === '/for-agent';

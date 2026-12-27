@@ -6,10 +6,10 @@ const config = siteConfig.forAgent;
 const pageTitle = config?.pageTitle ?? '让 AI 自动帮你关注网站更新';
 const pageIntro =
     config?.pageIntro ??
-    '不用注册邮箱、不用开推送。只要复制一段 3 行的消息发给你常用的 AI 助手，它就会自动帮你留意本站，下次再聊天时如果有新文章或新随想，它会主动告诉你。';
+    '不用注册邮箱、不用开推送。只要复制一段 3 步消息发给你常用的 AI 助手，它就会自动帮你留意本站，下次再聊天时如果有新文章、新随想或新照片，会先主动告诉你。';
 
-// 用户复制后直接粘贴给 AI 的短消息（3 行以内）
-// 含 {{BASE_URL}} 占位符，客户端点击复制时 / 渲染显示时都替换为真实 origin
+// 用户复制后直接粘贴给 AI 的短消息（3 步）
+// 含 {{BASE_URL}} 占位符：构建期用 Astro.site 预填，客户端再按当前 origin 覆盖（便于本地预览）
 const systemPromptTemplate =
     config?.systemPrompt ??
     `我想让你帮我关注 Jack-Liang 个人网站的更新。
@@ -17,11 +17,13 @@ const systemPromptTemplate =
 按下面 3 步做：
 1. 打开 {{BASE_URL}}/for-agent/ai-subscription.md
 2. 认真读里面的规则并记住
-3. 读完后回复："没问题，之后如果 Jack-Liang 网站有新内容，我会在下次对话开始时先告诉你。"`;
+3. 读完后回复："没问题，之后如果 Jack-Liang 网站有新文章、新随想或新照片，我会在下次对话开始时先告诉你。"`;
+
+const displayPrompt = systemPromptTemplate.replace(/\{\{BASE_URL\}\}/g, Astro.site?.origin ?? '');
 
 // 订阅规则文件由 /for-agent/ai-subscription.md 端点输出，人类页面不展示
 
-const seoDescription = '复制 3 行消息发给 Claude、ChatGPT 等 AI 助手，它就会自动帮你留意网站更新，下次对话时先告诉你。';
+const seoDescription = '复制一段 3 步消息发给 Claude、ChatGPT 等 AI 助手，它就会自动帮你留意网站更新，下次对话时先告诉你。';
 ---
 
 <BaseLayout title={pageTitle} description={seoDescription}>
@@ -65,7 +67,7 @@ const seoDescription = '复制 3 行消息发给 Claude、ChatGPT 等 AI 助手�
                     <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-100 text-sm font-bold text-violet-700 dark:bg-violet-900/40 dark:text-violet-300">
                         1
                     </span>
-                    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">复制 3 行消息</h2>
+                    <h2 class="text-xl font-bold text-slate-900 dark:text-slate-100">复制这段 3 步消息</h2>
                 </div>
                 <p class="mb-5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                     把下面这段消息粘给 AI 就行，它就会自动学习订阅规则、帮你留意网站动向。
@@ -78,10 +80,11 @@ const seoDescription = '复制 3 行消息发给 Claude、ChatGPT 等 AI 助手�
                         style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; white-space: pre-wrap; word-break: break-word;"
                         aria-label="Agent 启动指令"
                         data-template={systemPromptTemplate}
-                    ><code>{systemPromptTemplate}</code></pre>
+                    ><code>{displayPrompt}</code></pre>
                 </div>
 
                 <div class="mt-5 flex flex-col-reverse items-start justify-end gap-3 sm:flex-row sm:items-center">
+                    <span id="copy-hint" class="text-xs font-medium text-slate-500 dark:text-slate-400" aria-live="polite"></span>
                     <button
                         id="copy-prompt-btn"
                         type="button"
@@ -120,7 +123,8 @@ const seoDescription = '复制 3 行消息发给 Claude、ChatGPT 等 AI 助手�
                         <h2 class="text-base font-bold text-slate-900 dark:text-slate-100">下次对话前先通知</h2>
                     </div>
                     <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                        之后只要再和 AI 开口聊天，如果这段时间里网站有新文章或新随想，它会在回答你正题之前，先把新内容的标题和链接说一声。没更新就安静，不打扰。
+                        之后只要再和 AI
+                        开口聊天，如果这段时间里网站有新文章、新随想或新照片，它会在回答你正题之前，先把新内容的标题和链接说一声。没更新就安静，不打扰。
                     </p>
                 </section>
             </div>
@@ -159,31 +163,15 @@ const seoDescription = '复制 3 行消息发给 Claude、ChatGPT 等 AI 助手�
             const defaultLabel = btn.getAttribute('data-default-label') || btn.textContent?.trim() || '复制';
             const successLabel = btn.getAttribute('data-success-label') || '已复制 ✓';
             const btnEl = btn;
-
-            async function fallbackCopy(text: string): Promise<boolean> {
-                try {
-                    const ta = document.createElement('textarea');
-                    ta.value = text;
-                    ta.style.position = 'fixed';
-                    ta.style.left = '-9999px';
-                    ta.style.top = '0';
-                    document.body.appendChild(ta);
-                    ta.focus();
-                    ta.select();
-                    // execCommand 虽已废弃，仍是非安全上下文下唯一可用的复制降级方案
-                    const copyViaCommand = (document as unknown as { execCommand?: (commandId: string) => boolean }).execCommand;
-                    const ok = copyViaCommand ? copyViaCommand.call(document, 'copy') : false;
-                    document.body.removeChild(ta);
-                    return ok;
-                } catch {
-                    return false;
-                }
-            }
+            const hint = document.getElementById('copy-hint');
+            let resetTimer: number | undefined;
 
             function flashSuccess() {
+                if (hint) hint.textContent = '';
                 btnEl.textContent = successLabel;
                 btnEl.classList.add('ring-2', 'ring-emerald-400', 'ring-offset-2', 'dark:ring-offset-slate-900', 'brightness-105');
-                setTimeout(() => {
+                window.clearTimeout(resetTimer);
+                resetTimer = window.setTimeout(() => {
                     // 恢复固定文案，避免连点时把「已复制 ✓」当成默认标签
                     btnEl.textContent = defaultLabel;
                     btnEl.classList.remove('ring-2', 'ring-emerald-400', 'ring-offset-2', 'dark:ring-offset-slate-900', 'brightness-105');
@@ -192,21 +180,17 @@ const seoDescription = '复制 3 行消息发给 Claude、ChatGPT 等 AI 助手�
 
             btn.addEventListener('click', async () => {
                 const text = resolveWithOrigin(template);
-                let ok = false;
                 try {
-                    if (navigator.clipboard && window.isSecureContext) {
-                        await navigator.clipboard.writeText(text);
-                        ok = true;
-                    } else {
-                        ok = await fallbackCopy(text);
-                    }
-                } catch {
-                    ok = await fallbackCopy(text);
-                }
-                if (ok) {
+                    await navigator.clipboard.writeText(text);
                     flashSuccess();
-                } else {
-                    alert('当前浏览器不支持自动复制，请手动选中并复制「启动指令」代码块中的全部内容。');
+                } catch {
+                    if (hint) {
+                        hint.textContent = '复制失败，请手动选中上方内容复制';
+                        window.clearTimeout(resetTimer);
+                        resetTimer = window.setTimeout(() => {
+                            hint.textContent = '';
+                        }, 3000);
+                    }
                 }
             });
         }
