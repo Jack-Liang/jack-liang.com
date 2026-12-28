@@ -113,6 +113,7 @@ const dataOptions = {
         }
 
         function showAnnotation(el: Element, opts: RoughAnnotationOptions) {
+            if (!el.isConnected) return;
             let annotation = annotations.get(el);
             if (!annotation) {
                 const roughNotation = getRoughNotation();
@@ -122,7 +123,12 @@ const dataOptions = {
             }
             if (opts.show) {
                 // 对已显示的标注调用 show() 会无动画重绘，因此也用于重新定位
-                annotation.show();
+                try {
+                    annotation.show();
+                } catch {
+                    // 换页或热更新过程中节点可能已失效，丢弃旧实例，下次重新标注
+                    annotations.delete(el);
+                }
             }
         }
 
@@ -137,6 +143,7 @@ const dataOptions = {
         // 主题切换后要按新主题重新取色；rough-notation 不支持运行时改色，只能移除重建
         function rerenderNotations() {
             document.querySelectorAll<HTMLElement>('.notation-target[data-notation-options][data-notation-initialized]').forEach(function (el) {
+                if (!el.isConnected) return;
                 const annotation = annotations.get(el);
                 if (annotation) annotation.remove();
                 annotations.delete(el);
@@ -179,6 +186,7 @@ const dataOptions = {
             refreshTimer = setTimeout(function () {
                 refreshTimer = null;
                 document.querySelectorAll<HTMLElement>('.notation-target[data-notation-options][data-notation-initialized]').forEach(function (el) {
+                    if (!el.isConnected) return;
                     const annotation = annotations.get(el);
                     if (annotation) annotation.show();
                 });
@@ -199,6 +207,13 @@ const dataOptions = {
             return Promise.race([Promise.all([fontsReady, imagesReady]), fallback]);
         }
 
+        function disposeAnnotations() {
+            annotations.forEach(function (annotation) {
+                annotation.remove();
+            });
+            annotations.clear();
+        }
+
         function boot() {
             watchTheme();
             annotations.clear(); // view transition 切换页面后，元素是全新的
@@ -216,6 +231,7 @@ const dataOptions = {
             true
         );
 
+        document.addEventListener('astro:before-swap', disposeAnnotations);
         document.addEventListener('astro:after-swap', boot);
 
         if (document.readyState === 'loading') {
